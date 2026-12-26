@@ -26,7 +26,13 @@ export function markerLook(m: MarkerInput, t: Template) {
   return {
     icon: (t.key === "custom" && asText(m.data._icon)) || t.icon,
     color: (t.key === "custom" && asText(m.data._color)) || t.color,
+    noIcon: m.data._noIcon === true,
   };
+}
+
+export function markerInitials(m: MarkerInput, t: Template) {
+  const title = titleOf(m, t).replace(/\\s+/g, "");
+  return Array.from(title).slice(0, 2).join("").toLocaleUpperCase();
 }
 
 const joinPeople = (s: string) => {
