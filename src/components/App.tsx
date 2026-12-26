@@ -29,9 +29,20 @@ type Data = { markers: Marker[]; templates: Template[] };
 const PANELS: [Panel, string, typeof List][] = [
   ["agenda", "Agenda", CalendarClock], ["list", "Markers", List], ["templates", "Templates", LayoutTemplate], ["settings", "Settings", SettingsIcon],
 ];
-const CACHE = "pinfold.cache";
-const PREFS = "pinfold.prefs";
+const CACHE = "gamepoint.cache";
+const PREFS = "gamepoint.prefs";
 const DEFAULT_PREFS: Prefs = { theme: "day", h24: false, alerts: true, showDone: true };
+
+function migrateLegacyStorage() {
+  for (const key of ["cache", "prefs", "template", "fired"]) {
+    const oldKey = `pinfold.${key}`, newKey = `gamepoint.${key}`;
+    const oldValue = localStorage.getItem(oldKey);
+    if (oldValue !== null) {
+      if (localStorage.getItem(newKey) === null) localStorage.setItem(newKey, oldValue);
+      localStorage.removeItem(oldKey);
+    }
+  }
+}
 
 const blank = (p: LatLng, templateKey: string, placeName = "", address = ""): MarkerInput => ({
   templateKey, data: {}, lat: p.lat, lng: p.lng, placeName, address, date: "", time: "", status: "open", recurrence: "none", reminders: [],
@@ -76,7 +87,7 @@ export default function App() {
 
   const signedOut = useCallback(() => {
     localStorage.removeItem(CACHE);
-    localStorage.removeItem("pinfold.fired");
+    localStorage.removeItem("gamepoint.fired");
     setUser(null); setData({ markers: [], templates: [] }); setSelectedId(null); setForm(null); setMoving(null); setPanel(null); setHidden([]);
   }, []);
 
@@ -125,6 +136,7 @@ export default function App() {
   }, [say]);
 
   useEffect(() => {
+    migrateLegacyStorage();
     try { setPrefsState({ ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS) ?? "{}") }); } catch {}
     boot();
     navigator.permissions?.query({ name: "geolocation" }).then((p) => { if (p.state === "granted") startWatching(false); }).catch(() => {});
@@ -205,7 +217,7 @@ export default function App() {
 
   const startCreate = useCallback((p: LatLng, place?: { name: string; address: string }) => {
     if (!user) return;
-    let key = localStorage.getItem("pinfold.template") ?? "meeting";
+    let key = localStorage.getItem("gamepoint.template") ?? "meeting";
     key = findTemplate(key, state.current.data.templates).key;
     geoSeq.current++;
     setLocating(false);
@@ -255,7 +267,7 @@ export default function App() {
   const save = async () => {
     if (!form || saving) return;
     setSaving(true);
-    localStorage.setItem("pinfold.template", form.value.templateKey);
+    localStorage.setItem("gamepoint.template", form.value.templateKey);
     const value = { ...form.value, reminders: form.value.reminders.filter((r) => r.kind !== "before" || form.value.date) };
     const id = form.id ? ((await patch(form.id, value)) ? form.id : null) : (await create(value))?.id;
     setSaving(false);
@@ -517,7 +529,7 @@ export default function App() {
           await refresh();
         }} />
       )}
-      <h1 className="sr-only">Pinfold personal map</h1>
+      <h1 className="sr-only">Gamepoint personal map</h1>
     </main>
   );
 }
