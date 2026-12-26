@@ -16,7 +16,7 @@ export function reminderLabel(r: Reminder) {
   return `${r.minutes} min before`;
 }
 
-const FIRED = "pinfold.fired";
+const FIRED = "gamepoint.fired";
 
 async function notify(title: string, body: string, tag: string) {
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -92,8 +92,8 @@ export function downloadIcs(m: Marker, t: Template) {
   const alarms = m.reminders.flatMap((r) =>
     r.kind === "before" ? ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(titleOf(m, t))}`, `TRIGGER:-PT${r.minutes}M`, "END:VALARM"] : []);
   const lines = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Pinfold//EN", "BEGIN:VEVENT",
-    `UID:${m.id}@pinfold`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g, "")}`,
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Gamepoint//EN", "BEGIN:VEVENT",
+    `UID:${m.id}@gamepoint`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g, "")}`,
     ...when,
     ...(m.recurrence !== "none" ? [`RRULE:FREQ=${m.recurrence.toUpperCase()}`] : []),
     `SUMMARY:${esc(titleOf(m, t))}`, `DESCRIPTION:${esc(describe(m, t))}`,
