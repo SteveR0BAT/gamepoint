@@ -2,7 +2,7 @@
 
 import { useRef,useState } from "react";
 import { ClipboardPaste,Copy,Crown,Download,Lock,LogOut,Palette,Trash2,Upload } from "lucide-react";
-import { DEFAULT_CUSTOM_THEME, getThemeColors, THEME_PRESETS, type ThemeColors, type ThemeId } from "@/lib/themes";
+import { DEFAULT_CUSTOM_THEME, THEME_PRESETS, type ThemeColors, type ThemeId } from "@/lib/themes";
 import type { User } from "@/lib/types";
 import { api } from "./api";
 
@@ -83,7 +83,8 @@ async function readTransferCode(value:string){
 }
 
 export default function Settings({user,prefs,setPrefs,onLogout,onChanged,onDeleted,notice}:Props){
-  const file=useRef<HTMLInputElement>(null),[danger,setDanger]=useState(false),[transferCode,setTransferCode]=useState(""),[transferBusy,setTransferBusy]=useState(false);\n  const [redeemOpen,setRedeemOpen]=useState(false),[redeemCode,setRedeemCode]=useState(""),[plusError,setPlusError]=useState("");
+  const file=useRef<HTMLInputElement>(null),[danger,setDanger]=useState(false),[transferCode,setTransferCode]=useState(""),[transferBusy,setTransferBusy]=useState(false);
+  const [redeemOpen,setRedeemOpen]=useState(false),[redeemCode,setRedeemCode]=useState(""),[plusError,setPlusError]=useState("");
   const [permission,setPermission]=useState(()=>typeof Notification==="undefined"?"unsupported":Notification.permission);
   const exportData=async()=>{try{const data=await api("/api/account"),blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="gamepoint-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(e){notice((e as Error).message);}};
   const importData=async(selected:File)=>{try{const result=await api<{imported:number}>("/api/account","POST",JSON.parse(await selected.text()));notice("Imported "+result.imported+" markers");onChanged();}catch(e){notice(e instanceof SyntaxError?"That file isn't valid JSON":(e as Error).message);}};
