@@ -1,4 +1,5 @@
 import type { StyleSpecification } from "maplibre-gl";
+import { getThemeColors, type ThemeColors, type ThemeId } from "@/lib/themes";
 
 export type Theme = "day" | "night";
 
@@ -16,8 +17,39 @@ const PALETTE = {
 };
 
 /** An original vector style drawn over OpenStreetMap data (OpenMapTiles schema). */
-export function mapStyle(theme: Theme): StyleSpecification {
-  const c = PALETTE[theme];
+function mix(a: string, b: string, amount: number) {
+  const parse = (hex: string) => hex.replace("#", "").match(/.{2}/g)!.map((part) => parseInt(part, 16));
+  const x = parse(a), y = parse(b);
+  return "#" + x.map((value, i) => Math.round(value * (1 - amount) + y[i] * amount).toString(16).padStart(2, "0")).join("");
+}
+
+function themedPalette(theme: Theme, id: ThemeId, custom?: ThemeColors) {
+  if (id === "default") return PALETTE[theme];
+  const colors = getThemeColors(id, custom), dark = theme === "night";
+  const land = dark ? mix(colors.background, "#101521", 0.91) : colors.background;
+  return {
+    land,
+    block: dark ? mix(land, colors.secondary, 0.42) : mix(land, colors.tertiary, 0.2),
+    water: dark ? mix(colors.water, "#071e35", 0.72) : colors.water,
+    green: dark ? mix(land, colors.quaternary, 0.32) : mix(land, colors.quaternary, 0.58),
+    wood: dark ? mix(land, colors.secondary, 0.34) : mix(land, colors.secondary, 0.22),
+    sand: dark ? mix(land, colors.tertiary, 0.18) : mix(land, colors.tertiary, 0.48),
+    building: dark ? mix(land, colors.secondary, 0.5) : mix(land, colors.tertiary, 0.48),
+    buildingLine: dark ? mix(land, colors.secondary, 0.76) : colors.secondary,
+    road: dark ? mix(land, "#9da7ba", 0.34) : "#fffefa",
+    casing: dark ? mix(land, "#080c14", 0.48) : mix(land, colors.secondary, 0.16),
+    major: dark ? mix(land, "#9da7ba", 0.38) : "#ffffff",
+    motorway: dark ? mix(colors.accent, "#191321", 0.38) : colors.accent,
+    rail: dark ? mix(land, colors.secondary, 0.65) : mix(land, colors.secondary, 0.45),
+    label: dark ? "#edf1fb" : "#303747",
+    halo: dark ? land : mix(land, "#ffffff", 0.62),
+    waterLabel: dark ? mix(colors.water, "#ffffff", 0.6) : colors.secondary,
+  };
+}
+
+/** An original vector style drawn over OpenStreetMap data (OpenMapTiles schema). */
+export function mapStyle(theme: Theme, palette: ThemeId = "default", custom?: ThemeColors): StyleSpecification {
+  const c = themedPalette(theme, palette, custom);
   const width = (z12: number, z18: number) =>
     ["interpolate", ["exponential", 1.6], ["zoom"], 12, z12, 18, z18] as unknown as number;
   const cls = (...v: string[]) => ["match", ["get", "class"], v, true, false] as unknown as boolean;
