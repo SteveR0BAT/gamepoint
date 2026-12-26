@@ -24,8 +24,24 @@ function fromBase64Url(value:string){
   for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
   return bytes;
 }
+function compactBackup(data:unknown){
+  const backup=data as {templates?:Array<Record<string,unknown>>;markers?:Array<Record<string,unknown>>};
+  const templates=(Array.isArray(backup.templates)?backup.templates:[]).map(t=>[
+    t.key??"",t.name??"",t.icon??"",t.color??"",
+    (Array.isArray(t.fields)?t.fields:[]).map(raw=>{
+      const f=raw as Record<string,unknown>;
+      return [f.key??"",f.label??"",f.type??"",f.options??null,f.role??null];
+    }),
+    t.dateLabel??"Date",
+  ]);
+  const markers=(Array.isArray(backup.markers)?backup.markers:[]).map(m=>[
+    m.templateKey??"custom",m.data??{},m.lat??0,m.lng??0,m.placeName??"",m.address??"",
+    m.date??"",m.time??"",m.status??"open",m.recurrence??"none",m.reminders??[],
+  ]);
+  return JSON.stringify([templates,markers]);
+}
 async function makeTransferCode(data:unknown){
-  const json=JSON.stringify(data);
+  const json=compactBackup(data);
   if(typeof CompressionStream!=="undefined"){
     const stream=new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"));
     const compressed=new Uint8Array(await new Response(stream).arrayBuffer());
@@ -35,14 +51,34 @@ async function makeTransferCode(data:unknown){
 }
 async function readTransferCode(value:string){
   const code=value.trim().replace(/\s+/g,"");
+  let json:string;
   if(code.startsWith("PF1G:")){
     if(typeof DecompressionStream==="undefined")throw new Error("This browser cannot read compressed transfer codes. Use the JSON import instead.");
     const bytes=fromBase64Url(code.slice(5));
     const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-    return JSON.parse(await new Response(stream).text()) as unknown;
+    json=await new Response(stream).text();
+  }else if(code.startsWith("PF1J:")){
+    json=new TextDecoder().decode(fromBase64Url(code.slice(5)));
+  }else{
+    throw new Error("That is not a Pinfold transfer code.");
   }
-  if(code.startsWith("PF1J:"))return JSON.parse(new TextDecoder().decode(fromBase64Url(code.slice(5)))) as unknown;
-  throw new Error("That is not a Pinfold transfer code.");
+  const compact=JSON.parse(json) as unknown;
+  if(!Array.isArray(compact)||compact.length!==2||!Array.isArray(compact[0])||!Array.isArray(compact[1]))throw new Error("The transfer code contents are not valid.");
+  const templates=compact[0].flatMap((raw:unknown)=>{
+    if(!Array.isArray(raw))return [];
+    const [key,name,icon,color,fields,dateLabel]=raw;
+    return [{key,name,icon,color,dateLabel,fields:Array.isArray(fields)?fields.flatMap((field:unknown)=>{
+      if(!Array.isArray(field))return [];
+      const [fieldKey,label,type,options,role]=field;
+      return [{key:fieldKey,label,type,...(Array.isArray(options)?{options}:{}),...(typeof role==="string"?{role}:{})}];
+    }):[]}];
+  });
+  const markers=compact[1].flatMap((raw:unknown)=>{
+    if(!Array.isArray(raw))return [];
+    const [templateKey,data,lat,lng,placeName,address,date,time,status,recurrence,reminders]=raw;
+    return [{templateKey,data,lat,lng,placeName,address,date,time,status,recurrence,reminders}];
+  });
+  return {app:"pinfold",version:1,templates,markers};
 }
 
 export default function Settings({user,prefs,setPrefs,onLogout,onChanged,onDeleted,notice}:Props){
