@@ -1,11 +1,12 @@
 "use client";
 
 import { useRef,useState } from "react";
-import { ClipboardPaste,Copy,Download,LogOut,Trash2,Upload } from "lucide-react";
+import { ClipboardPaste,Copy,Crown,Download,Lock,LogOut,Palette,Trash2,Upload } from "lucide-react";
+import { DEFAULT_CUSTOM_THEME, getThemeColors, THEME_PRESETS, type ThemeColors, type ThemeId } from "@/lib/themes";
 import type { User } from "@/lib/types";
 import { api } from "./api";
 
-export type Prefs={theme:"day"|"night";h24:boolean;alerts:boolean;showDone:boolean};
+export type Prefs={theme:"day"|"night";palette:ThemeId;customColors:ThemeColors;gamepointPlus:boolean;h24:boolean;alerts:boolean;showDone:boolean};
 type Props={user:User;prefs:Prefs;setPrefs:(p:Prefs)=>void;onLogout:()=>void;onChanged:()=>void;onDeleted:()=>void;notice:(text:string)=>void};
 
 function Toggle({label,on,set}:{label:string;on:boolean;set:(v:boolean)=>void}){
@@ -82,7 +83,7 @@ async function readTransferCode(value:string){
 }
 
 export default function Settings({user,prefs,setPrefs,onLogout,onChanged,onDeleted,notice}:Props){
-  const file=useRef<HTMLInputElement>(null),[danger,setDanger]=useState(false),[transferCode,setTransferCode]=useState(""),[transferBusy,setTransferBusy]=useState(false);
+  const file=useRef<HTMLInputElement>(null),[danger,setDanger]=useState(false),[transferCode,setTransferCode]=useState(""),[transferBusy,setTransferBusy]=useState(false);\n  const [redeemOpen,setRedeemOpen]=useState(false),[redeemCode,setRedeemCode]=useState(""),[plusError,setPlusError]=useState("");
   const [permission,setPermission]=useState(()=>typeof Notification==="undefined"?"unsupported":Notification.permission);
   const exportData=async()=>{try{const data=await api("/api/account"),blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="gamepoint-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(e){notice((e as Error).message);}};
   const importData=async(selected:File)=>{try{const result=await api<{imported:number}>("/api/account","POST",JSON.parse(await selected.text()));notice("Imported "+result.imported+" markers");onChanged();}catch(e){notice(e instanceof SyntaxError?"That file isn't valid JSON":(e as Error).message);}};
@@ -96,6 +97,15 @@ export default function Settings({user,prefs,setPrefs,onLogout,onChanged,onDelet
     }catch(e){notice((e as Error).message);}
     finally{setTransferBusy(false);}
   };
+  const updateCustomColor=(key:keyof ThemeColors,value:string)=>setPrefs({...prefs,palette:"custom",customColors:{...DEFAULT_CUSTOM_THEME,...prefs.customColors,[key]:value}});
+  const enterRedeemCode=(value:string)=>{
+    setRedeemCode(value);
+    if(value==="Steve"){
+      setPrefs({...prefs,gamepointPlus:true});
+      setRedeemCode("");setRedeemOpen(false);setPlusError("");
+      notice("Gamepoint+ successfully redeemed");
+    }
+  };
   const importTransfer=async()=>{
     if(!transferCode.trim()){notice("Paste a transfer code first");return;}
     setTransferBusy(true);
@@ -107,8 +117,44 @@ export default function Settings({user,prefs,setPrefs,onLogout,onChanged,onDelet
   };
   return <div className="px-2 pb-4">
     <p className={head}>Storage</p><p className="font-semibold">This browser only</p><p className="mt-1 text-xs leading-relaxed text-slate-400">Your map is saved locally on this device. It is not uploaded or synchronised with other visitors.</p>
+    <div className="mt-3">
+      <div className="mb-2 flex items-center gap-2"><Palette size={15} className="text-slate-400"/><p className="text-xs font-bold uppercase tracking-widest text-slate-500">Themes</p></div>
+      <div className="grid grid-cols-2 gap-2">
+        {THEME_PRESETS.map(option=><button key={option.id} type="button" aria-pressed={prefs.palette===option.id} onClick={()=>setPrefs({...prefs,palette:option.id})} className={`rounded-lg border p-2 text-left transition-colors ${prefs.palette===option.id?"bg-white/10":"border-white/10 hover:bg-white/5"}`} style={{borderColor:prefs.palette===option.id?option.colors.accent:undefined}}>
+          <span className="mb-2 flex gap-1">{[option.colors.accent,option.colors.secondary,option.colors.tertiary,option.colors.quaternary,option.colors.background].map((color,i)=><span key={i} className="size-4 rounded-full border border-black/10" style={{backgroundColor:color}}/>)}</span>
+          <span className="block text-sm font-bold">{option.name==="Default"?"Default (Default)":option.name}</span>
+          <span className="mt-0.5 block text-[10px] leading-snug text-slate-400">{option.description}</span>
+        </button>)}
+        <button type="button" disabled={!prefs.gamepointPlus} aria-pressed={prefs.palette==="custom"} onClick={()=>setPrefs({...prefs,palette:"custom"})} className={`rounded-lg border p-2 text-left transition-colors ${prefs.palette==="custom"?"bg-white/10":"border-white/10"} ${prefs.gamepointPlus?"hover:bg-white/5":"cursor-not-allowed opacity-45"}`} style={{borderColor:prefs.palette==="custom"?prefs.customColors.accent:undefined}}>
+          <span className="mb-2 flex gap-1">{[...Object.values(prefs.customColors??DEFAULT_CUSTOM_THEME)].slice(0,5).map((color,i)=><span key={i} className="size-4 rounded-full border border-black/10" style={{backgroundColor:color}}/>)}</span>
+          <span className="flex items-center gap-1 text-sm font-bold">Custom {!prefs.gamepointPlus&&<Lock size={12}/>}</span>
+          <span className="mt-0.5 block text-[10px] leading-snug text-slate-400">{prefs.gamepointPlus?"Build your own palette.":"Exclusive to Gamepoint+."}</span>
+        </button>
+      </div>
+      <Toggle label="Dark mode" on={prefs.theme==="night"} set={v=>setPrefs({...prefs,theme:v?"night":"day"})}/>
+      {prefs.gamepointPlus&&<div className="mt-2 rounded-lg border border-white/10 bg-black/10 p-3">
+        <p className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">Custom theme editor</p>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+          {([{key:"accent",label:"Accent"},{key:"secondary",label:"Secondary"},{key:"tertiary",label:"Tertiary"},{key:"quaternary",label:"Quaternary"},{key:"background",label:"Map background"},{key:"water",label:"Water"}] as {key:keyof ThemeColors;label:string}[]).map(item=><label key={item.key} className="flex items-center justify-between gap-2 text-xs text-slate-300">{item.label}<input type="color" value={(prefs.customColors??DEFAULT_CUSTOM_THEME)[item.key]} onChange={e=>updateCustomColor(item.key,e.target.value)} className="h-7 w-10 cursor-pointer rounded border-0 bg-transparent p-0"/></label>)}
+        </div>
+      </div>}
+    </div>
+    <div className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.04] p-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2"><Crown size={17} className="text-amber-300"/><span className="font-display text-xl font-bold uppercase">Gamepoint+</span></div>
+        <span className="text-sm font-bold text-amber-200">$2.99 <span className="text-[10px] font-medium text-slate-400">/ month</span></span>
+      </div>
+      <p className="mt-1 text-xs leading-relaxed text-slate-400">Unlock custom themes and build a palette that is yours.</p>
+      {prefs.gamepointPlus?<p className="mt-3 rounded-md bg-emerald-500/10 px-2 py-1.5 text-xs font-semibold text-emerald-300">Gamepoint+ is active on this browser.</p>:<button type="button" className="btn mt-3 w-full bg-amber-300 text-[#211a0b] hover:bg-amber-200" onClick={()=>setPlusError("Purchases are not available yet. No payment has been taken.")}>Buy Gamepoint+ · $2.99/month</button>}
+      {plusError&&<p role="alert" className="mt-2 rounded-md bg-red-500/10 px-2 py-1.5 text-xs font-semibold text-red-300">{plusError}</p>}
+      {!prefs.gamepointPlus&&<div className="mt-2 text-right">
+        <button type="button" onClick={()=>{setRedeemOpen(v=>!v);setPlusError("");}} className="text-[10px] font-semibold text-slate-500 opacity-25 transition-opacity hover:opacity-100">Redeem</button>
+      </div>}
+      {redeemOpen&&!prefs.gamepointPlus&&<input value={redeemCode} onChange={e=>enterRedeemCode(e.target.value)} placeholder="Enter code" autoComplete="off" spellCheck={false} aria-label="Gamepoint+ redemption code" className="mt-1 w-full rounded-md border border-white/10 bg-black/20 px-3 py-2 text-sm text-white outline-none focus:border-amber-300"/>}
+      <p className="mt-2 text-[10px] leading-relaxed text-slate-500">Purchases are not active yet. Redemption currently activates this browser only.</p>
+    </div>
     <div className="mt-2 flex gap-2"><button className="btn flex-1 bg-white/10" onClick={onLogout}><LogOut size={16}/> Clear map and exit</button></div>
-    <p className={head}>Map</p><Toggle label="Night map" on={prefs.theme==="night"} set={v=>setPrefs({...prefs,theme:v?"night":"day"})}/><Toggle label="24-hour time" on={prefs.h24} set={h24=>setPrefs({...prefs,h24})}/><Toggle label="Show completed" on={prefs.showDone} set={showDone=>setPrefs({...prefs,showDone})}/>
+    <p className={head}>Map</p><Toggle label="24-hour time" on={prefs.h24} set={h24=>setPrefs({...prefs,h24})}/><Toggle label="Show completed" on={prefs.showDone} set={showDone=>setPrefs({...prefs,showDone})}/>
     <p className={head}>Notifications</p><Toggle label="Reminders" on={prefs.alerts} set={alerts=>setPrefs({...prefs,alerts})}/>
     {permission==="default"&&<button className="btn w-full bg-white/10" onClick={()=>Notification.requestPermission().then(setPermission).catch(()=>{})}>Allow system notifications</button>}
     <p className="mt-1 text-xs text-slate-400">{permission==="denied"?"System notifications are blocked in your browser. ":""}Reminders run while Gamepoint is open. For alerts when it is closed, add a marker to your device calendar.</p>
