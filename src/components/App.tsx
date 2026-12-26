@@ -451,7 +451,7 @@ export default function App() {
                     onDelete={async (key) => { try { await api(`/api/templates?key=${key}`, "DELETE"); await refresh(); } catch (e) { say((e as Error).message); } }} />
                 )}
                 {panel === "settings" && (
-                  <Settings user={user} prefs={prefs} setPrefs={setPrefs} onUpgrade={() => setUpgrade(true)} notice={say} onDeleted={signedOut}
+                  <Settings user={user} prefs={prefs} setPrefs={setPrefs} notice={say} onDeleted={signedOut}
                     onChanged={async () => { const d = await refresh(); if (d) map.current?.fit(d.markers); }}
                     onLogout={async () => {
                       if (!confirm("This clears the map saved in this browser. Export a backup first if you need to keep it.")) return;
