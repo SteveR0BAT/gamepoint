@@ -107,6 +107,10 @@ export default function MarkerForm(p: Props) {
           <button type="button" className="btn-quiet !px-3" onClick={p.onUseMyLocation} aria-label="Use my current location" title="Use my current location"><LocateFixed size={18} /></button>
         </div>
         <p className="mt-1 truncate text-xs text-slate-500">{v.address || `${v.lat.toFixed(5)}, ${v.lng.toFixed(5)}`} · drag the pin or tap the map to adjust</p>
+        <label className="mt-2 flex items-center gap-2 text-xs font-semibold text-slate-600">
+          <input type="checkbox" className="size-4 accent-[#ff5c39]" checked={v.data._noIcon === true} onChange={(e)=>setData("_noIcon",e.target.checked)}/>
+          Use the first two title letters as the marker
+        </label>
 
         <div className="mt-3 grid grid-cols-2 gap-2.5">
           <div>
