@@ -146,6 +146,6 @@ export async function api<T=unknown>(url:string,method="GET",body?:unknown):Prom
     const now=new Date().toISOString(),markers=(source.markers as unknown[]).slice(0,2000).flatMap((raw):Marker[]=>{const input=cleanMarker(raw);return input?[{...input,templateKey:keyMap.get(input.templateKey)??input.templateKey,id:uid(),createdAt:now,updatedAt:now}]:[];});
     writeData({templates:[...data.templates,...templates],markers:[...data.markers,...markers]});return {imported:markers.length} as T;
   }
-  if(path==="/api/account"&&verb==="DELETE"){localStorage.removeItem(USER_KEY);localStorage.removeItem(DATA_KEY);localStorage.removeItem("pinfold.cache");localStorage.removeItem("pinfold.fired");return {ok:true} as T;}
+  if(path==="/api/account"&&verb==="DELETE"){localStorage.removeItem(USER_KEY);localStorage.removeItem(DATA_KEY);localStorage.removeItem("gamepoint.cache");localStorage.removeItem("gamepoint.fired");localStorage.removeItem("pinfold.cache");localStorage.removeItem("pinfold.fired");return {ok:true} as T;}
   throw new ApiError("This operation is not available in the static edition",404);
 }
