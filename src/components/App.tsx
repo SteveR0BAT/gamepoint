@@ -54,6 +54,7 @@ export default function App() {
   const [data, setData] = useState<Data>({ markers: [], templates: [] });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [form, setForm] = useState<Form | null>(null);
+  const [formExpanded, setFormExpanded] = useState(false);
   const [moving, setMoving] = useState<(LatLng & { id: string }) | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [hidden, setHidden] = useState<string[]>([]);
@@ -222,7 +223,7 @@ export default function App() {
     key = findTemplate(key, state.current.data.templates).key;
     geoSeq.current++;
     setLocating(false);
-    setSelectedId(null); setMoving(null); setPanel(null);
+    setSelectedId(null); setMoving(null); setPanel(null); setFormExpanded(false);
     setForm({ value: blank(p, key, place?.name, place?.address), autoPlace: !place });
     map.current?.flyTo(p);
     if (!place) fillPlace({ lat: p.lat, lng: p.lng });
@@ -273,7 +274,7 @@ export default function App() {
     const id = form.id ? ((await patch(form.id, value)) ? form.id : null) : (await create(value))?.id;
     setSaving(false);
     if (!id) return;
-    setForm(null);
+    setForm(null); setFormExpanded(false);
     setSelectedId(id);
     setHidden((h) => h.filter((k) => k !== value.templateKey));
     setWhen("any"); setStatus("all");
@@ -310,7 +311,7 @@ export default function App() {
 
   const edit = (m: Marker) => {
     const { id, createdAt: _c, updatedAt: _u, ...value } = m;
-    setSelectedId(null); setPanel(null);
+    setSelectedId(null); setPanel(null); setFormExpanded(false);
     setForm({ id, value, autoPlace: !value.placeName });
     map.current?.flyTo(m);
   };
@@ -343,7 +344,7 @@ export default function App() {
   useEffect(() => {
     keys.current = (e) => {
       if (e.key === "Escape") {
-        if (form) setForm(null);
+        if (form) { setForm(null); setFormExpanded(false); }
         else if (moving) { setSelectedId(moving.id); setMoving(null); }
         else if (selectedId) setSelectedId(null);
         else setPanel(null);
@@ -502,10 +503,10 @@ export default function App() {
           )}
 
           {form && (
-            <div className="absolute inset-x-0 bottom-0 z-50 flex max-h-[64dvh] flex-col overflow-hidden rounded-t-2xl bg-white shadow-[0_0_40px_rgb(10_14_25/0.35)] md:inset-x-auto md:bottom-4 md:right-4 md:top-4 md:max-h-none md:w-[400px] md:rounded-xl">
-              <MarkerForm value={form.value} editing={!!form.id} templates={templates} locating={locating} saving={saving} h24={prefs.h24}
+            <div className={`absolute inset-x-0 bottom-0 z-50 flex ${formExpanded ? "max-h-[82dvh]" : "max-h-[36dvh]"} flex-col overflow-hidden rounded-t-2xl bg-white shadow-[0_0_40px_rgb(10_14_25/0.35)] md:inset-x-auto md:bottom-4 md:right-4 md:top-4 md:max-h-none md:w-[400px] md:rounded-xl`}>
+              <MarkerForm value={form.value} editing={!!form.id} templates={templates} locating={locating} saving={saving} h24={prefs.h24} mobileExpanded={formExpanded} onToggleMobileExpanded={() => setFormExpanded((expanded) => !expanded)}
                 onChange={(p) => setForm((f) => f && { ...f, autoPlace: p.placeName !== undefined ? false : f.autoPlace, value: { ...f.value, ...p } })}
-                onUseMyLocation={useMyLocation} onSave={save} onClose={() => { setForm(null); if (form.id) setSelectedId(form.id); }} />
+                onUseMyLocation={useMyLocation} onSave={save} onClose={() => { setForm(null); setFormExpanded(false); if (form.id) setSelectedId(form.id); }} />
             </div>
           )}
 
