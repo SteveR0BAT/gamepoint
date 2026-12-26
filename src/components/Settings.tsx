@@ -123,7 +123,7 @@ export default function Settings({user,prefs,setPrefs,onLogout,onChanged,onDelet
       <div className="grid grid-cols-2 gap-2">
         {THEME_PRESETS.map(option=><button key={option.id} type="button" aria-pressed={prefs.palette===option.id} onClick={()=>setPrefs({...prefs,palette:option.id})} className={`rounded-lg border p-2 text-left transition-colors ${prefs.palette===option.id?"bg-white/10":"border-white/10 hover:bg-white/5"}`} style={{borderColor:prefs.palette===option.id?option.colors.accent:undefined}}>
           <span className="mb-2 flex gap-1">{[option.colors.accent,option.colors.secondary,option.colors.tertiary,option.colors.quaternary,option.colors.background].map((color,i)=><span key={i} className="size-4 rounded-full border border-black/10" style={{backgroundColor:color}}/>)}</span>
-          <span className="block text-sm font-bold">{option.name==="Default"?"Default (Default)":option.name}</span>
+          <span className="block text-sm font-bold">{option.name}</span>
           <span className="mt-0.5 block text-[10px] leading-snug text-slate-400">{option.description}</span>
         </button>)}
         <button type="button" disabled={!prefs.gamepointPlus} aria-pressed={prefs.palette==="custom"} onClick={()=>setPrefs({...prefs,palette:"custom"})} className={`rounded-lg border p-2 text-left transition-colors ${prefs.palette==="custom"?"bg-white/10":"border-white/10"} ${prefs.gamepointPlus?"hover:bg-white/5":"cursor-not-allowed opacity-45"}`} style={{borderColor:prefs.palette==="custom"?prefs.customColors.accent:undefined}}>
