@@ -279,7 +279,7 @@ export default function MapView(props: Props) {
       {previewMarker && previewPosition && (
         <div className="pointer-events-none absolute z-30 w-[230px] rounded-lg border border-white/15 bg-[#121724]/95 p-3 text-white shadow-xl backdrop-blur-sm" style={previewPosition}>
           <div className="flex items-center gap-2">
-            <span className="grid size-8 shrink-0 place-items-center rounded" style={{background:markerLook(previewMarker,findTemplate(previewMarker.templateKey,templates)).color}}>
+            <span className="grid size-8 shrink-0 place-items-center rounded text-white" style={{background:markerLook(previewMarker,findTemplate(previewMarker.templateKey,templates)).color}}>
               <MarkerGlyph name={markerLook(previewMarker,findTemplate(previewMarker.templateKey,templates)).icon} label={markerInitials(previewMarker,findTemplate(previewMarker.templateKey,templates))} noIcon={markerLook(previewMarker,findTemplate(previewMarker.templateKey,templates)).noIcon} size={17}/>
             </span>
             <span className="min-w-0">
