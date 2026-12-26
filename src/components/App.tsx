@@ -390,7 +390,7 @@ export default function App() {
 
   const dockButton = (key: Panel | null, label: string, I: typeof List) => (
     <button key={label} onClick={() => setPanel(panel === key ? null : key)} aria-pressed={panel === key} aria-label={label} title={label}
-      className={`flex flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[10px] font-bold uppercase tracking-wide md:size-12 md:flex-none ${panel === key ? "bg-signal text-ink" : "text-slate-400 hover:bg-white/10 hover:text-white"}`}>
+      className={`mobile-dock-item flex flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[10px] font-bold uppercase tracking-wide md:size-12 md:flex-none ${panel === key ? "bg-signal text-ink" : "text-slate-400 hover:bg-white/10 hover:text-white"}`}>
       <I size={20} /><span className="md:sr-only">{label}</span>
     </button>
   );
@@ -405,21 +405,24 @@ export default function App() {
 
       {user && (
         <>
-          <nav aria-label="Main" className="float absolute inset-x-0 bottom-0 z-40 flex !rounded-none px-2 pb-[env(safe-area-inset-bottom)] md:inset-x-auto md:bottom-auto md:left-4 md:top-4 md:flex-col md:gap-1 md:!rounded-xl md:p-1">
-            <div className="flex h-16 w-full gap-1 py-1.5 md:h-auto md:flex-col md:py-0">
+          <nav aria-label="Main" className="mobile-dock ui-dock-enter float absolute inset-x-3 bottom-[calc(8px+env(safe-area-inset-bottom))] z-40 flex rounded-[26px] px-2 py-1.5 md:inset-x-auto md:bottom-auto md:left-4 md:top-4 md:flex-col md:gap-1 md:rounded-xl md:p-1">
+            <div className="relative z-[1] flex h-[58px] w-full gap-1 md:h-auto md:flex-col md:py-0">
               {dockButton(null, "Map", MapIcon)}
               {PANELS.map(([k, l, I]) => dockButton(k, l, I))}
             </div>
           </nav>
 
-          <div className="absolute left-3 right-3 top-[max(12px,env(safe-area-inset-top))] z-[45] md:left-[84px] md:right-auto md:top-4 md:w-[360px]">
-            <SearchBar markers={markers} templates={templates} near={() => map.current!.center()} onMarker={(m) => openById(m.id)}
-              onPlace={(p) => (form ? (setForm({ ...form, autoPlace: false, value: { ...form.value, lat: p.lat, lng: p.lng, placeName: p.name, address: p.address } }), map.current?.flyTo(p)) : startCreate(p, p))} />
+          <div className="mobile-topbar-enter absolute left-3 right-3 top-[max(12px,env(safe-area-inset-top))] z-[45] flex items-center gap-2 md:left-[84px] md:right-auto md:top-4 md:block md:w-[360px]">
+            <div className="min-w-0 flex-1 md:w-[360px]">
+              <SearchBar markers={markers} templates={templates} near={() => map.current!.center()} onMarker={(m) => openById(m.id)}
+                onPlace={(p) => (form ? (setForm({ ...form, autoPlace: false, value: { ...form.value, lat: p.lat, lng: p.lng, placeName: p.name, address: p.address } }), map.current?.flyTo(p)) : startCreate(p, p))} />
+            </div>
+            <button type="button" className="mobile-add-button md:hidden" onClick={newAtCenter} aria-label="Create marker" title="Create marker"><Plus size={23} strokeWidth={2.6} /></button>
           </div>
 
-          <div className="pointer-events-none absolute left-3 right-3 top-[calc(max(12px,env(safe-area-inset-top))+56px)] z-20 flex flex-col items-start gap-2 md:left-[456px] md:right-4 md:top-5">
+          <div className="mobile-filter-enter pointer-events-none absolute left-3 right-3 top-[calc(max(12px,env(safe-area-inset-top))+58px)] z-20 flex flex-col items-start gap-2 md:left-[456px] md:right-4 md:top-5">
             <div className="pointer-events-auto flex max-w-full gap-1.5 overflow-x-auto p-0.5">
-              <button className={`float flex h-10 shrink-0 items-center gap-1.5 px-3 text-sm font-bold ${filtering ? "!bg-signal !text-ink" : ""}`} onClick={() => setFilterOpen(!filterOpen)} aria-expanded={filterOpen} aria-label="Filters">
+              <button className={`mobile-glass-chip float flex h-10 shrink-0 items-center gap-1.5 px-3 text-sm font-bold ${filtering ? "!bg-signal !text-ink" : ""}`} onClick={() => setFilterOpen(!filterOpen)} aria-expanded={filterOpen} aria-label="Filters">
                 <SlidersHorizontal size={17} />
                 {when !== "any" && <span>{when === "today" ? "Today" : "7 days"}</span>}
                 {status !== "all" && <span className="capitalize">{status}</span>}
@@ -428,14 +431,14 @@ export default function App() {
                 const off = hidden.includes(c.key);
                 return (
                   <button key={c.key} aria-pressed={!off} aria-label={`Show ${c.name}`} title={c.name} onClick={() => setHidden(off ? hidden.filter((k) => k !== c.key) : [...hidden, c.key])}
-                    className={`grid size-10 shrink-0 place-items-center rounded-xl shadow-md ${off ? "bg-white/85 text-slate-400" : "text-white"}`} style={off ? undefined : { background: c.color }}>
+                    className={`mobile-category-chip grid size-10 shrink-0 place-items-center rounded-xl shadow-md ${off ? "bg-white/85 text-slate-400" : "text-white"}`} style={off ? undefined : { background: c.color }}>
                     <Icon name={c.icon} />
                   </button>
                 );
               })}
             </div>
             {filterOpen && (
-              <div className="float pointer-events-auto w-64 space-y-3 p-3">
+              <div className="mobile-glass-popover float pointer-events-auto w-64 space-y-3 p-3">
                 {([["When", when, setWhen, [["any", "Any time"], ["today", "Today"], ["week", "7 days"]]], ["Status", status, setStatus, [["all", "All"], ["open", "Open"], ["overdue", "Overdue"], ["completed", "Completed"], ["cancelled", "Cancelled"]]]] as const).map(([label, value, set, options]) => (
                   <div key={label}>
                     <p className="label">{label}</p>
@@ -450,11 +453,11 @@ export default function App() {
                 </div>
               </div>
             )}
-            {offline && <p className="float pointer-events-auto flex items-center gap-2 px-3 py-1.5 text-sm font-semibold"><WifiOff size={15} /> Offline · saved copy</p>}
+            {offline && <p className="mobile-glass-toast float pointer-events-auto flex items-center gap-2 px-3 py-1.5 text-sm font-semibold"><WifiOff size={15} /> Offline · saved copy</p>}
           </div>
 
           {panel && !busy && (
-            <aside aria-label={panelTitle} className="float absolute inset-x-0 bottom-16 z-40 mb-[env(safe-area-inset-bottom)] flex max-h-[68dvh] flex-col !rounded-b-none md:bottom-4 md:left-[84px] md:right-auto md:top-[76px] md:mb-0 md:max-h-none md:w-[360px] md:!rounded-xl">
+            <aside aria-label={panelTitle} className="mobile-glass-panel ui-panel-enter float absolute inset-x-3 bottom-[calc(78px+env(safe-area-inset-bottom))] z-40 flex max-h-[62dvh] flex-col rounded-[28px] md:bottom-4 md:left-[84px] md:right-auto md:top-[76px] md:mb-0 md:max-h-none md:w-[360px] md:rounded-xl">
               <header className="flex items-center border-b border-white/10 py-1 pl-4 pr-1">
                 <h2 className="font-display text-2xl font-bold uppercase">{panelTitle}</h2>
                 <button className="tool ml-auto !size-10" onClick={() => setPanel(null)} aria-label="Close panel"><X size={18} /></button>
@@ -480,21 +483,21 @@ export default function App() {
           )}
 
           {!busy && (
-            <div className={`absolute bottom-[calc(80px+env(safe-area-inset-bottom))] right-3 z-20 flex flex-col items-end gap-2 md:bottom-10 md:right-4 ${selected || panel ? "max-md:hidden" : ""}`}>
-              <div className="float flex flex-col p-0.5">
+            <div className={`mobile-map-actions ui-actions-enter absolute bottom-[calc(88px+env(safe-area-inset-bottom))] right-3 z-20 flex flex-col items-end gap-2 md:bottom-10 md:right-4 ${selected || panel ? "max-md:hidden" : ""}`}>
+              <div className="mobile-glass-tool-stack float flex flex-col p-0.5">
                 <button className="tool" onClick={() => startWatching(true)} aria-label="Go to my location" title="My location"><LocateFixed size={19} /></button>
                 <button className="tool" onClick={() => map.current?.fit(visible)} aria-label="Show all markers" title="Show all markers"><Maximize size={18} /></button>
                 <button className="tool max-md:!hidden" onClick={() => map.current?.zoomBy(1)} aria-label="Zoom in"><Plus size={19} /></button>
                 <button className="tool max-md:!hidden" onClick={() => map.current?.zoomBy(-1)} aria-label="Zoom out"><Minus size={19} /></button>
               </div>
-              <button className="flex h-14 items-center gap-2 rounded-2xl bg-signal px-4 font-display text-xl font-bold uppercase text-ink shadow-xl hover:bg-[#ff7456]" onClick={newAtCenter} title="New marker (N). Or right-click / long-press the map.">
+              <button className="mobile-marker-cta flex h-14 items-center gap-2 rounded-2xl bg-signal px-4 font-display text-xl font-bold uppercase text-ink shadow-xl hover:bg-[#ff7456]" onClick={newAtCenter} title="New marker (N). Or right-click / long-press the map.">
                 <Plus size={24} strokeWidth={3} /> Marker
               </button>
             </div>
           )}
 
           {selected && !busy && (
-            <div ref={card} className={`info-card ${panel ? "max-md:hidden" : ""}`}>
+            <div ref={card} className={`info-card ui-panel-enter ${panel ? "max-md:hidden" : ""}`}>
               <InfoCard marker={selected} template={findTemplate(selected.templateKey, templates)} me={me} h24={prefs.h24}
                 onClose={() => setSelectedId(null)} onEdit={() => edit(selected)} onDelete={() => remove(selected)} onDuplicate={() => duplicate(selected)}
                 onMove={() => { setMoving({ id: selected.id, lat: selected.lat, lng: selected.lng }); setSelectedId(null); setPanel(null); }}
@@ -503,7 +506,7 @@ export default function App() {
           )}
 
           {form && (
-            <div className={`absolute inset-x-0 bottom-0 z-50 flex ${formExpanded ? "max-h-[82dvh]" : "max-h-[36dvh]"} flex-col overflow-hidden rounded-t-2xl bg-white shadow-[0_0_40px_rgb(10_14_25/0.35)] md:inset-x-auto md:bottom-4 md:right-4 md:top-4 md:max-h-none md:w-[400px] md:rounded-xl`}>
+            <div className={`mobile-glass-sheet ui-panel-enter absolute inset-x-3 bottom-[calc(76px+env(safe-area-inset-bottom))] z-50 flex ${formExpanded ? "max-h-[82dvh]" : "max-h-[36dvh]"} flex-col overflow-hidden rounded-[28px] shadow-[0_18px_60px_rgba(0,0,0,.42)] md:inset-x-auto md:bottom-4 md:right-4 md:top-4 md:max-h-none md:w-[400px] md:rounded-xl`}>
               <MarkerForm value={form.value} editing={!!form.id} templates={templates} locating={locating} saving={saving} h24={prefs.h24} mobileExpanded={formExpanded} onToggleMobileExpanded={() => setFormExpanded((expanded) => !expanded)}
                 onChange={(p) => setForm((f) => f && { ...f, autoPlace: p.placeName !== undefined ? false : f.autoPlace, value: { ...f.value, ...p } })}
                 onUseMyLocation={useMyLocation} onSave={save} onClose={() => { setForm(null); setFormExpanded(false); if (form.id) setSelectedId(form.id); }} />
@@ -511,7 +514,7 @@ export default function App() {
           )}
 
           {moving && (
-            <div className="float absolute bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap p-2 pl-4 md:bottom-8">
+            <div className="mobile-glass-toast ui-panel-enter float absolute bottom-[calc(88px+env(safe-area-inset-bottom))] left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap p-2 pl-4 md:bottom-8">
               <span className="text-sm font-semibold">Drag or tap to move</span>
               <button className="btn !py-2 bg-white/10" onClick={() => { setSelectedId(moving.id); setMoving(null); }}><X size={16} /><span className="sr-only">Cancel move</span></button>
               <button className="btn-primary !py-2" onClick={confirmMove}><Check size={16} /> Confirm</button>
@@ -521,7 +524,7 @@ export default function App() {
       )}
 
       {toast && (
-        <div role="status" className="float absolute left-1/2 top-[calc(max(12px,env(safe-area-inset-top))+108px)] z-[60] flex w-max max-w-[92vw] -translate-x-1/2 items-center gap-3 px-4 py-2.5 text-sm font-semibold md:top-[76px]">
+        <div role="status" className="mobile-glass-toast ui-panel-enter float absolute left-1/2 top-[calc(max(12px,env(safe-area-inset-top))+108px)] z-[60] flex w-max max-w-[92vw] -translate-x-1/2 items-center gap-3 px-4 py-2.5 text-sm font-semibold md:top-[76px]">
           {toast.text}
           {toast.action && <button className="font-bold uppercase text-signal" onClick={() => { toast.run?.(); setToast(null); }}>{toast.action}</button>}
         </div>
