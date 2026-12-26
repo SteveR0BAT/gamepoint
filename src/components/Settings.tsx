@@ -1,21 +1,74 @@
 "use client";
 
 import { useRef,useState } from "react";
-import { Download,LogOut,Trash2,Upload } from "lucide-react";
+import { ClipboardPaste,Copy,Download,LogOut,Trash2,Upload } from "lucide-react";
 import type { User } from "@/lib/types";
 import { api } from "./api";
 
 export type Prefs={theme:"day"|"night";h24:boolean;alerts:boolean;showDone:boolean};
 type Props={user:User;prefs:Prefs;setPrefs:(p:Prefs)=>void;onLogout:()=>void;onChanged:()=>void;onDeleted:()=>void;notice:(text:string)=>void};
+
 function Toggle({label,on,set}:{label:string;on:boolean;set:(v:boolean)=>void}){
   return <button role="switch" aria-checked={on} className="flex w-full items-center justify-between py-2.5 text-left font-semibold" onClick={()=>set(!on)}>{label}<span className={`relative h-6 w-11 rounded-full transition-colors ${on?"bg-signal":"bg-white/20"}`}><span className={`absolute top-0.5 size-5 rounded-full bg-white transition-all ${on?"left-[22px]":"left-0.5"}`}/></span></button>;
 }
+
 const head="mt-5 mb-1 text-xs font-bold uppercase tracking-widest text-slate-500";
+
+function toBase64Url(bytes:Uint8Array){
+  let binary="";
+  for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  return btoa(binary).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+}
+function fromBase64Url(value:string){
+  const base64=value.replace(/-/g,"+").replace(/_/g,"/"),padded=base64+"=".repeat((4-base64.length%4)%4),binary=atob(padded),bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  return bytes;
+}
+async function makeTransferCode(data:unknown){
+  const json=JSON.stringify(data);
+  if(typeof CompressionStream!=="undefined"){
+    const stream=new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"));
+    const compressed=new Uint8Array(await new Response(stream).arrayBuffer());
+    return "PF1G:"+toBase64Url(compressed);
+  }
+  return "PF1J:"+toBase64Url(new TextEncoder().encode(json));
+}
+async function readTransferCode(value:string){
+  const code=value.trim().replace(/\\s+/g,"");
+  if(code.startsWith("PF1G:")){
+    if(typeof DecompressionStream==="undefined")throw new Error("This browser cannot read compressed transfer codes. Use the JSON import instead.");
+    const bytes=fromBase64Url(code.slice(5));
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return JSON.parse(await new Response(stream).text()) as unknown;
+  }
+  if(code.startsWith("PF1J:"))return JSON.parse(new TextDecoder().decode(fromBase64Url(code.slice(5)))) as unknown;
+  throw new Error("That is not a Pinfold transfer code.");
+}
+
 export default function Settings({user,prefs,setPrefs,onLogout,onChanged,onDeleted,notice}:Props){
-  const file=useRef<HTMLInputElement>(null),[danger,setDanger]=useState(false);
+  const file=useRef<HTMLInputElement>(null),[danger,setDanger]=useState(false),[transferCode,setTransferCode]=useState(""),[transferBusy,setTransferBusy]=useState(false);
   const [permission,setPermission]=useState(()=>typeof Notification==="undefined"?"unsupported":Notification.permission);
   const exportData=async()=>{try{const data=await api("/api/account"),blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="pinfold-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(e){notice((e as Error).message);}};
   const importData=async(selected:File)=>{try{const result=await api<{imported:number}>("/api/account","POST",JSON.parse(await selected.text()));notice("Imported "+result.imported+" markers");onChanged();}catch(e){notice(e instanceof SyntaxError?"That file isn't valid JSON":(e as Error).message);}};
+  const copyTransfer=async()=>{
+    setTransferBusy(true);
+    try{
+      const data=await api("/api/account"),code=await makeTransferCode(data);
+      setTransferCode(code);
+      try{await navigator.clipboard.writeText(code);notice("Compact transfer code copied");}
+      catch{notice("Code generated. Copy it from the text box below.");}
+    }catch(e){notice((e as Error).message);}
+    finally{setTransferBusy(false);}
+  };
+  const importTransfer=async()=>{
+    if(!transferCode.trim()){notice("Paste a transfer code first");return;}
+    setTransferBusy(true);
+    try{
+      const backup=await readTransferCode(transferCode),result=await api<{imported:number}>("/api/account","POST",backup);
+      notice("Imported "+result.imported+" markers");onChanged();
+    }catch(e){notice(e instanceof SyntaxError?"The transfer code is damaged or incomplete":(e as Error).message);}
+    finally{setTransferBusy(false);}
+  };
   return <div className="px-2 pb-4">
     <p className={head}>Storage</p><p className="font-semibold">This browser only</p><p className="mt-1 text-xs leading-relaxed text-slate-400">Your map is saved locally on this device. It is not uploaded or synchronised with other visitors.</p>
     <div className="mt-2 flex gap-2"><button className="btn flex-1 bg-white/10" onClick={onLogout}><LogOut size={16}/> Clear map and exit</button></div>
@@ -25,6 +78,16 @@ export default function Settings({user,prefs,setPrefs,onLogout,onChanged,onDelet
     <p className="mt-1 text-xs text-slate-400">{permission==="denied"?"System notifications are blocked in your browser. ":""}Reminders run while Pinfold is open. For alerts when it is closed, add a marker to your device calendar.</p>
     <p className={head}>Your data</p><p className="mb-2 text-xs leading-relaxed text-slate-400">Export a JSON backup before clearing browser data or changing devices. Import restores a backup into this browser.</p>
     <div className="flex gap-2"><button className="btn flex-1 bg-white/10" onClick={exportData}><Download size={16}/> Export</button><button className="btn flex-1 bg-white/10" onClick={()=>file.current?.click()}><Upload size={16}/> Import</button><input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={e=>{const x=e.target.files?.[0];if(x)importData(x);e.target.value="";}}/></div>
+    <div className="mt-3 border-t border-white/10 pt-3">
+      <p className="text-xs font-bold uppercase tracking-widest text-slate-500">Quick transfer</p>
+      <p className="mt-1 text-xs leading-relaxed text-slate-400">Create a compact code containing your markers and custom templates. Copy it anywhere, then paste it on the other device.</p>
+      <textarea value={transferCode} onChange={e=>setTransferCode(e.target.value)} rows={3} spellCheck={false} autoCapitalize="off" autoCorrect="off" aria-label="Pinfold transfer code" placeholder="Your transfer code appears here — or paste one here…" className="mt-2 min-h-20 w-full resize-y rounded-lg border border-white/10 bg-black/20 p-2 font-mono text-xs leading-relaxed text-slate-200 placeholder:text-slate-500"/>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <button className="btn justify-center bg-signal text-ink" onClick={copyTransfer} disabled={transferBusy}><Copy size={15}/> Copy code</button>
+        <button className="btn justify-center bg-white/10" onClick={importTransfer} disabled={transferBusy}><ClipboardPaste size={15}/> Import code</button>
+      </div>
+      <p className="mt-2 text-[11px] leading-relaxed text-slate-500">Transfer codes are compressed, not encrypted. Anyone who has one can read your saved places and notes.</p>
+    </div>
     {!danger?<button className="mt-3 flex items-center gap-2 text-sm font-semibold text-red-400" onClick={()=>setDanger(true)}><Trash2 size={15}/> Delete local data</button>:<div className="mt-3 space-y-2 rounded-lg border border-red-500/50 p-3"><p className="text-sm">This permanently erases this browser&apos;s Pinfold data. Export a backup first if you need to keep it.</p><div className="flex gap-2"><button type="button" className="btn flex-1 bg-white/10" onClick={()=>setDanger(false)}>Keep</button><button type="button" className="btn flex-1 bg-red-600" onClick={async()=>{try{await api("/api/account","DELETE");onDeleted();}catch(e){notice((e as Error).message);}}}>Erase data</button></div></div>}
     <p className="mt-4 truncate text-xs text-slate-500" aria-hidden="true">{user.isGuest?"Local browser profile":user.email}</p>
   </div>;
