@@ -4,12 +4,11 @@ import { useEffect, useState } from "react";
 import {
   Bell, CalendarPlus, Check, ChevronDown, ChevronUp, Copy, Move, Navigation, Pencil, RotateCcw, Trash2, X, Ban, Repeat,
 } from "lucide-react";
-import { asText, categoryName, describe, extras, markerLook, titleOf } from "@/lib/describe";
+import { asText, categoryName, describe, extras, markerInitials, markerLook, titleOf } from "@/lib/describe";
 import { distanceMeters, formatDistance, type LatLng } from "@/lib/geo";
 import { effectiveDate, formatDay, formatTime, phaseOf } from "@/lib/time";
 import type { Marker, Template } from "@/lib/types";
 import { MarkerGlyph } from "./icons";
-import { markerInitials } from "@/lib/describe";
 import { downloadIcs, reminderLabel } from "./reminders";
 
 type Props = {
