@@ -94,7 +94,8 @@ export default function MapView(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
   const [view, setView] = useState(0);
-  const [failed, setFailed] = useState(false);\n  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const cb = useRef(props);
   useEffect(() => void (cb.current = props));
 
