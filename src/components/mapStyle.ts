@@ -1,0 +1,61 @@
+import type { StyleSpecification } from "maplibre-gl";
+
+export type Theme = "day" | "night";
+
+const PALETTE = {
+  day: {
+    land: "#e9e6df", block: "#dedbd2", water: "#57bfd6", green: "#a9d59a", wood: "#97c98c", sand: "#efe3bd",
+    building: "#aebfd4", buildingLine: "#9badc4", road: "#fbfaf7", casing: "#d3cfc4", major: "#ffffff",
+    motorway: "#ffe3a8", rail: "#b7b2a8", label: "#4b5162", halo: "#f6f4ef", waterLabel: "#105e70",
+  },
+  night: {
+    land: "#161b26", block: "#1b2130", water: "#0d3a4c", green: "#17332b", wood: "#153029", sand: "#2a2a26",
+    building: "#2a3550", buildingLine: "#37456a", road: "#333d54", casing: "#111520", major: "#414d69",
+    motorway: "#6a5a3a", rail: "#3a4258", label: "#aab3c8", halo: "#141925", waterLabel: "#6fb6c9",
+  },
+};
+
+/** An original vector style drawn over OpenStreetMap data (OpenMapTiles schema). */
+export function mapStyle(theme: Theme): StyleSpecification {
+  const c = PALETTE[theme];
+  const width = (z12: number, z18: number) =>
+    ["interpolate", ["exponential", 1.6], ["zoom"], 12, z12, 18, z18] as unknown as number;
+  const cls = (...v: string[]) => ["match", ["get", "class"], v, true, false] as unknown as boolean;
+  const round = { "line-cap": "round" as const, "line-join": "round" as const };
+  const tiers = [
+    { id: "minor", classes: ["minor", "service", "track"], w: [1, 16], color: c.road, min: 12 },
+    { id: "mid", classes: ["secondary", "tertiary"], w: [2.5, 24], color: c.major, min: 9 },
+    { id: "main", classes: ["primary", "trunk"], w: [3.5, 30], color: c.major, min: 6 },
+    { id: "motorway", classes: ["motorway"], w: [3.5, 30], color: c.motorway, min: 4 },
+  ];
+  const text = { "text-color": c.label, "text-halo-color": c.halo, "text-halo-width": 1.4 };
+  const name = ["coalesce", ["get", "name:latin"], ["get", "name"]] as unknown as string;
+
+  return {
+    version: 8,
+    glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+    sources: {
+      omt: {
+        type: "vector",
+        url: "https://tiles.openfreemap.org/planet",
+        attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      },
+    },
+    layers: [
+      { id: "bg", type: "background", paint: { "background-color": c.land } },
+      { id: "landuse", type: "fill", source: "omt", "source-layer": "landuse", filter: cls("residential", "commercial", "industrial", "retail"), paint: { "fill-color": c.block, "fill-opacity": 0.7 } },
+      { id: "cover", type: "fill", source: "omt", "source-layer": "landcover", paint: { "fill-color": ["match", ["get", "class"], "wood", c.wood, "grass", c.green, "sand", c.sand, c.land] } },
+      { id: "park", type: "fill", source: "omt", "source-layer": "park", paint: { "fill-color": c.green, "fill-opacity": 0.8 } },
+      { id: "water", type: "fill", source: "omt", "source-layer": "water", paint: { "fill-color": c.water } },
+      { id: "waterway", type: "line", source: "omt", "source-layer": "waterway", paint: { "line-color": c.water, "line-width": width(1, 8) } },
+      { id: "building", type: "fill", source: "omt", "source-layer": "building", minzoom: 13, paint: { "fill-color": c.building, "fill-outline-color": c.buildingLine } },
+      { id: "path", type: "line", source: "omt", "source-layer": "transportation", minzoom: 14, filter: cls("path", "pedestrian"), paint: { "line-color": c.road, "line-width": width(0.5, 5), "line-dasharray": [2, 1] } },
+      { id: "rail", type: "line", source: "omt", "source-layer": "transportation", minzoom: 11, filter: cls("rail", "transit"), paint: { "line-color": c.rail, "line-width": width(0.8, 3), "line-dasharray": [3, 1] } },
+      ...tiers.map((t) => ({ id: `${t.id}-casing`, type: "line" as const, source: "omt", "source-layer": "transportation", minzoom: t.min, filter: cls(...t.classes), layout: round, paint: { "line-color": c.casing, "line-width": width(t.w[0] + 1.2, t.w[1] + 3) } })),
+      ...tiers.map((t) => ({ id: t.id, type: "line" as const, source: "omt", "source-layer": "transportation", minzoom: t.min, filter: cls(...t.classes), layout: round, paint: { "line-color": t.color, "line-width": width(t.w[0], t.w[1]) } })),
+      { id: "road-label", type: "symbol", source: "omt", "source-layer": "transportation_name", minzoom: 14, layout: { "text-field": name, "text-font": ["Noto Sans Regular"], "text-size": 11, "symbol-placement": "line" }, paint: text },
+      { id: "water-label", type: "symbol", source: "omt", "source-layer": "water_name", layout: { "text-field": name, "text-font": ["Noto Sans Regular"], "text-size": 12 }, paint: { "text-color": c.waterLabel } },
+      { id: "place", type: "symbol", source: "omt", "source-layer": "place", filter: cls("city", "town", "village", "suburb", "neighbourhood", "country"), layout: { "text-field": name, "text-font": ["Noto Sans Bold"], "text-size": ["match", ["get", "class"], "country", 14, "city", 16, "town", 13, 11], "text-transform": "uppercase", "text-letter-spacing": 0.08 }, paint: text },
+    ],
+  };
+}
