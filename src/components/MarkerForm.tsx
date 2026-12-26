@@ -198,8 +198,6 @@ export default function MarkerForm(p: Props) {
       <footer className="border-t border-slate-200 p-2.5 md:p-3">
         <p className={`mb-2 text-sm leading-snug text-slate-600 ${p.mobileExpanded ? "" : "hidden md:block"}`}>{describe(v, t, p.h24)}</p>
         <button className="btn-primary w-full !py-2 md:!py-2.5" disabled={p.saving}>{p.saving ? "Saving…" : p.editing ? "Save changes" : "Drop marker"}</button>
-        <p className="mb-2 text-sm leading-snug text-slate-600">{describe(v, t, p.h24)}</p>
-        <button className="btn-primary w-full" disabled={p.saving}>{p.saving ? "Saving…" : p.editing ? "Save changes" : "Drop marker"}</button>
       </footer>
     </form>
   );
