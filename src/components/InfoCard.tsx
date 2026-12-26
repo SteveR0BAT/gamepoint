@@ -8,7 +8,8 @@ import { asText, categoryName, describe, extras, markerLook, titleOf } from "@/l
 import { distanceMeters, formatDistance, type LatLng } from "@/lib/geo";
 import { effectiveDate, formatDay, formatTime, phaseOf } from "@/lib/time";
 import type { Marker, Template } from "@/lib/types";
-import { Icon } from "./icons";
+import { MarkerGlyph } from "./icons";
+import { markerInitials } from "@/lib/describe";
 import { downloadIcs, reminderLabel } from "./reminders";
 
 type Props = {
@@ -79,7 +80,7 @@ export default function InfoCard(p: Props) {
 
       <div className="max-h-[42dvh] overflow-y-auto px-4 py-3">
         <div className="flex items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-md" style={{ background: look.color }}><Icon name={look.icon} size={26} /></span>
+          <span className="grid size-12 shrink-0 place-items-center rounded-md text-white" style={{ background: look.color }}><MarkerGlyph name={look.icon} label={markerInitials(m,t)} noIcon={look.noIcon} size={26} /></span>
           <h2 className={`min-w-0 break-words font-display text-[28px] font-bold uppercase leading-none ${done ? "line-through decoration-2" : ""}`}>{titleOf(m, t)}</h2>
         </div>
         <p className="mt-2.5 text-[17px] leading-snug text-slate-100">{describe(m, t, p.h24)}</p>
