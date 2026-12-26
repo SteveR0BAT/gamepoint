@@ -5,8 +5,8 @@ export const dynamic = "force-static";
 export default function manifest(): MetadataRoute.Manifest {
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
   return {
-    name: "Pinfold",
-    short_name: "Pinfold",
+    name: "Gamepoint",
+    short_name: "Gamepoint",
     description: "Your life, on the map.",
     start_url: basePath + "/",
     scope: basePath + "/",
