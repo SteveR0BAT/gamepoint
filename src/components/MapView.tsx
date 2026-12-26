@@ -8,12 +8,12 @@ import Supercluster from "supercluster";
 import { Check } from "lucide-react";
 import type { LatLng } from "@/lib/geo";
 import { distanceMeters, formatDistance } from "@/lib/geo";
-import { markerLook, titleOf } from "@/lib/describe";
+import { describe, markerInitials, markerLook, titleOf } from "@/lib/describe";
 import { findTemplate } from "@/lib/templates";
 import { phaseOf } from "@/lib/time";
 import type { Marker, Template } from "@/lib/types";
 import type { ThemeColors, ThemeId } from "@/lib/themes";
-import { Icon } from "./icons";
+import { Icon, MarkerGlyph } from "./icons";
 import { mapStyle, type Theme } from "./mapStyle";
 
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
@@ -25,7 +25,7 @@ export type MapApi = {
   center: () => LatLng;
 };
 
-export type Draft = LatLng & { icon: string; color: string };
+export type Draft = LatLng & { icon: string; color: string; noIcon?: boolean; label?: string };
 
 type Props = {
   apiRef: Ref<MapApi>;
@@ -83,7 +83,7 @@ function DraftPin({ map, draft, onMove }: { map: MapLibre; draft: Draft; onMove:
   }, [el, ref, onMove]);
   return createPortal(
     <div className="pin pin-selected pin-draft" style={{ "--c": draft.color } as React.CSSProperties}>
-      <span className="pin-body"><Icon name={draft.icon} size={20} /></span>
+      <span className="pin-body text-white"><MarkerGlyph name={draft.icon} label={draft.label ?? ""} noIcon={draft.noIcon === true} size={20} /></span>
     </div>,
     el,
   );
@@ -94,7 +94,7 @@ export default function MapView(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
   const [view, setView] = useState(0);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(false);\n  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const cb = useRef(props);
   useEffect(() => void (cb.current = props));
 
@@ -126,6 +126,28 @@ export default function MapView(props: Props) {
       else cb.current.onSelect(null);
     });
     m.on("contextmenu", (e) => cb.current.onDraft(e.lngLat));
+    let lastTouchTap: { time: number; x: number; y: number } | null = null;
+    let touchCreatedAt = 0;
+    m.on("touchend", (e) => {
+      const touch = e.originalEvent.changedTouches[0];
+      if (!touch || cb.current.draft) return;
+      const rect = m.getContainer().getBoundingClientRect();
+      const tap = { time: Date.now(), x: touch.clientX - rect.left, y: touch.clientY - rect.top };
+      if (lastTouchTap && tap.time - lastTouchTap.time < 360 && Math.hypot(tap.x - lastTouchTap.x, tap.y - lastTouchTap.y) < 28) {
+        lastTouchTap = null;
+        touchCreatedAt = tap.time;
+        if (e.originalEvent.cancelable) e.originalEvent.preventDefault();
+        cb.current.onDraft(e.lngLat);
+      } else {
+        lastTouchTap = tap;
+      }
+    });
+    m.on("dblclick", (e) => {
+      if (Date.now() - touchCreatedAt < 550 || cb.current.draft) return;
+      if ((e.originalEvent.target as HTMLElement).closest(".maplibregl-marker")) return;
+      e.preventDefault();
+      cb.current.onDraft(e.lngLat);
+    });
     // Long press on touch screens.
     let timer: ReturnType<typeof setTimeout> | undefined;
     const cancel = () => clearTimeout(timer);
@@ -188,6 +210,34 @@ export default function MapView(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, index, view, selectedId, byId]);
 
+  const centeredMarker = useMemo(() => {
+    if (!map || selectedId || draft) return null;
+    const width = map.getContainer().clientWidth, height = map.getContainer().clientHeight;
+    let nearest: Marker | null = null, nearestDistance = Infinity;
+    for (const marker of markers) {
+      const point = map.project([marker.lng, marker.lat]);
+      const dx = point.x - width / 2, dy = point.y - height / 2;
+      const distance = Math.hypot(dx, dy);
+      if (Math.abs(dx) <= 19 && Math.abs(dy) <= 25 && distance < nearestDistance) {
+        nearest = marker;
+        nearestDistance = distance;
+      }
+    }
+    return nearest;
+  }, [map, view, markers, selectedId, draft]);
+
+  const previewMarker = (hoveredId ? byId.get(hoveredId) : null) ?? centeredMarker;
+  const previewPosition = useMemo(() => {
+    if (!map || !previewMarker || selectedId === previewMarker.id) return null;
+    const width = map.getContainer().clientWidth, height = map.getContainer().clientHeight;
+    const point = hoveredId === previewMarker.id
+      ? map.project([previewMarker.lng, previewMarker.lat])
+      : { x: width / 2, y: height / 2 };
+    const left = Math.max(8, Math.min(point.x + 18, width - 246));
+    const top = Math.max(8, Math.min(point.y - 92, height - 104));
+    return { left, top };
+  }, [map, previewMarker, hoveredId, selectedId, view]);
+
   // Keep the desktop info card attached to its marker.
   const place = useCallback(() => {
     const card = cardRef.current;
@@ -221,6 +271,25 @@ export default function MapView(props: Props) {
   return (
     <div className="absolute inset-0">
       <div ref={container} className="h-full w-full" role="application" aria-label="Map" />
+      <div className="pointer-events-none absolute left-1/2 top-1/2 z-[12] grid size-5 -translate-x-1/2 -translate-y-1/2 place-items-center" aria-hidden>
+        <span className="absolute size-4 rounded-full border border-white/90 shadow-[0_1px_4px_rgba(0,0,0,0.8)]"/>
+        <span className="size-1.5 rounded-full bg-[#171b24] ring-1 ring-white"/>
+      </div>
+      {previewMarker && previewPosition && (
+        <div className="pointer-events-none absolute z-30 w-[230px] rounded-lg border border-white/15 bg-[#121724]/95 p-3 text-white shadow-xl backdrop-blur-sm" style={previewPosition}>
+          <div className="flex items-center gap-2">
+            <span className="grid size-8 shrink-0 place-items-center rounded" style={{background:markerLook(previewMarker,findTemplate(previewMarker.templateKey,templates)).color}}>
+              <MarkerGlyph name={markerLook(previewMarker,findTemplate(previewMarker.templateKey,templates)).icon} label={markerInitials(previewMarker,findTemplate(previewMarker.templateKey,templates))} noIcon={markerLook(previewMarker,findTemplate(previewMarker.templateKey,templates)).noIcon} size={17}/>
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-xs font-bold uppercase tracking-wide text-slate-400">{findTemplate(previewMarker.templateKey,templates).name}</span>
+              <span className="block truncate font-display text-base font-bold uppercase">{titleOf(previewMarker,findTemplate(previewMarker.templateKey,templates))}</span>
+            </span>
+          </div>
+          <p className="mt-1 line-clamp-2 text-xs leading-snug text-slate-200">{describe(previewMarker,findTemplate(previewMarker.templateKey,templates))}</p>
+          {previewMarker.placeName && <p className="mt-1 truncate text-[10px] text-slate-400">{previewMarker.placeName}</p>}
+        </div>
+      )}
       {failed && <p className="absolute inset-0 grid place-items-center p-8 text-center font-semibold">The map needs WebGL, which this browser has turned off.</p>}
       {map && pins.map((pin) => {
         if (pin.clusterId !== undefined) {
@@ -244,8 +313,9 @@ export default function MapView(props: Props) {
         return (
           <HtmlMarker key={pin.key} map={map} at={m} z={selected ? 20 : phase === "completed" ? 0 : 2}>
             <button className={`pin pin-${phase} ${selected ? "pin-selected" : ""}`} style={{ "--c": look.color } as React.CSSProperties}
-              onClick={() => props.onSelect(m.id)} aria-label={titleOf(m, t)} aria-pressed={selected} title={titleOf(m, t)}>
-              <span className="pin-body"><Icon name={look.icon} size={selected ? 24 : 18} /></span>
+              onClick={() => props.onSelect(m.id)} onMouseEnter={() => setHoveredId(m.id)} onMouseLeave={() => setHoveredId((id) => id === m.id ? null : id)}
+              aria-label={titleOf(m, t)} aria-pressed={selected} title={titleOf(m, t)}>
+              <span className="pin-body"><MarkerGlyph name={look.icon} label={markerInitials(m,t)} noIcon={look.noIcon} size={selected ? 24 : 18} /></span>
               {phase === "completed" && <span className="pin-badge bg-emerald-600"><Check size={10} strokeWidth={4} /></span>}
               {phase === "overdue" && <span className="pin-badge bg-red-600">!</span>}
               {selected && me && <span className="pin-distance">{formatDistance(distanceMeters(me, m))}</span>}
