@@ -1,5 +1,5 @@
 {
-  "name": "pinfold",
+  "name": "gamepoint",
   "private": true,
   "scripts": {
     "dev": "next dev",
