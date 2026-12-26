@@ -12,7 +12,7 @@ import { describe, markerInitials, markerLook, titleOf } from "@/lib/describe";
 import { findTemplate } from "@/lib/templates";
 import { phaseOf } from "@/lib/time";
 import type { Marker, Template } from "@/lib/types";
-import type { ThemeColors, ThemeId } from "@/lib/themes";
+import { getThemeColors, type ThemeColors, type ThemeId } from "@/lib/themes";
 import { MarkerGlyph } from "./icons";
 import { mapStyle, type Theme } from "./mapStyle";
 
@@ -63,6 +63,20 @@ function useHtmlMarker(map: MapLibre | null, p: LatLng, anchor: "bottom" | "cent
   return { el, ref };
 }
 
+function locationAccent(accent: string, theme: Theme) {
+  const channels = accent.replace("#", "").match(/.{2}/g)?.map((part) => parseInt(part, 16)) ?? [22, 119, 255];
+  const [r, g, b] = channels.map((value) => value / 255).map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const target = theme === "night" && luminance < 0.42
+    ? "#ffffff"
+    : theme === "day" && luminance > 0.72 ? "#161b26" : null;
+  if (!target) return accent;
+  const amount = theme === "night" ? (luminance < 0.12 ? 0.62 : 0.45) : 0.38;
+  const base = channels;
+  const other = target.replace("#", "").match(/.{2}/g)!.map((part) => parseInt(part, 16));
+  return "#" + base.map((value, i) => Math.round(value * (1 - amount) + other[i] * amount).toString(16).padStart(2, "0")).join("");
+}
+
 function HtmlMarker({ map, at, anchor = "bottom", z, children }: { map: MapLibre; at: LatLng; anchor?: "bottom" | "center"; z?: number; children: React.ReactNode }) {
   const { el } = useHtmlMarker(map, at, anchor);
   useEffect(() => void (el.style.zIndex = String(z ?? 1)), [el, z]);
@@ -91,6 +105,7 @@ function DraftPin({ map, draft, onMove }: { map: MapLibre; draft: Draft; onMove:
 
 export default function MapView(props: Props) {
   const { apiRef, theme, palette, customColors, markers, templates, selectedId, draft, me, cardRef } = props;
+  const liveLocationColor = useMemo(() => locationAccent(getThemeColors(palette, customColors).accent, theme), [palette, customColors, theme]);
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
   const [view, setView] = useState(0);
@@ -325,7 +340,7 @@ export default function MapView(props: Props) {
         );
       })}
       {map && draft && <DraftPin map={map} draft={draft} onMove={props.onDraftMove} />}
-      {map && me && <HtmlMarker map={map} at={me} anchor="center" z={1}><div className="me-dot" aria-label="Your location" /></HtmlMarker>}
+      {map && me && <HtmlMarker map={map} at={me} anchor="center" z={1}><div className="me-dot" style={{ "--me-color": liveLocationColor } as React.CSSProperties} aria-label="Your live location" title="Your live location" /></HtmlMarker>}
     </div>
   );
 }
