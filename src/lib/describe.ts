@@ -31,7 +31,7 @@ export function markerLook(m: MarkerInput, t: Template) {
 }
 
 export function markerInitials(m: MarkerInput, t: Template) {
-  const title = titleOf(m, t).replace(/\\s+/g, "");
+  const title = titleOf(m, t).replace(/\s+/g, "");
   return Array.from(title).slice(0, 2).join("").toLocaleUpperCase();
 }
 
