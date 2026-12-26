@@ -43,7 +43,7 @@ type Props = {
 
 type Pin = { key: string; lat: number; lng: number; ids: string[]; clusterId?: number };
 
-const VIEW_KEY = "pinfold.view";
+const VIEW_KEY = "gamepoint.view";
 
 function useHtmlMarker(map: MapLibre | null, p: LatLng, anchor: "bottom" | "center", draggable = false) {
   const [el] = useState(() => document.createElement("div"));
@@ -97,7 +97,7 @@ export default function MapView(props: Props) {
 
   useEffect(() => {
     let saved = { lat: 51.5136, lng: -0.11, zoom: 12.2 };
-    try { saved = { ...saved, ...JSON.parse(localStorage.getItem(VIEW_KEY) ?? "{}") }; } catch {}
+    try { saved = { ...saved, ...JSON.parse(localStorage.getItem(VIEW_KEY) ?? localStorage.getItem("pinfold.view") ?? "{}") }; } catch {}
     let m: MapLibre;
     try {
       m = new MapLibre({
@@ -113,7 +113,7 @@ export default function MapView(props: Props) {
     m.touchZoomRotate.disableRotation();
     const moved = () => {
       const c = m.getCenter();
-      try { localStorage.setItem(VIEW_KEY, JSON.stringify({ lat: c.lat, lng: c.lng, zoom: m.getZoom() })); } catch {}
+      try { localStorage.setItem(VIEW_KEY, JSON.stringify({ lat: c.lat, lng: c.lng, zoom: m.getZoom() })); localStorage.removeItem("pinfold.view"); } catch {}
       setView((v) => v + 1);
     };
     m.on("moveend", moved);
