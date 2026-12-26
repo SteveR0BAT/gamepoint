@@ -12,6 +12,7 @@ import { markerLook, titleOf } from "@/lib/describe";
 import { findTemplate } from "@/lib/templates";
 import { phaseOf } from "@/lib/time";
 import type { Marker, Template } from "@/lib/types";
+import type { ThemeColors, ThemeId } from "@/lib/themes";
 import { Icon } from "./icons";
 import { mapStyle, type Theme } from "./mapStyle";
 
@@ -29,6 +30,8 @@ export type Draft = LatLng & { icon: string; color: string };
 type Props = {
   apiRef: Ref<MapApi>;
   theme: Theme;
+  palette: ThemeId;
+  customColors: ThemeColors;
   markers: Marker[];
   templates: Template[];
   selectedId: string | null;
@@ -87,7 +90,7 @@ function DraftPin({ map, draft, onMove }: { map: MapLibre; draft: Draft; onMove:
 }
 
 export default function MapView(props: Props) {
-  const { apiRef, theme, markers, templates, selectedId, draft, me, cardRef } = props;
+  const { apiRef, theme, palette, customColors, markers, templates, selectedId, draft, me, cardRef } = props;
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
   const [view, setView] = useState(0);
@@ -101,7 +104,7 @@ export default function MapView(props: Props) {
     let m: MapLibre;
     try {
       m = new MapLibre({
-        container: container.current!, style: mapStyle(cb.current.theme), center: [saved.lng, saved.lat], zoom: saved.zoom,
+        container: container.current!, style: mapStyle(cb.current.theme, cb.current.palette, cb.current.customColors), center: [saved.lng, saved.lat], zoom: saved.zoom,
         attributionControl: false, pitchWithRotate: false, dragRotate: false,
       });
     } catch {
@@ -137,7 +140,7 @@ export default function MapView(props: Props) {
     return () => { cancel(); m.remove(); };
   }, []);
 
-  useEffect(() => void map?.setStyle(mapStyle(theme)), [map, theme]);
+  useEffect(() => void map?.setStyle(mapStyle(theme, palette, customColors)), [map, theme, palette, customColors]);
 
   useImperativeHandle(apiRef, () => ({
     flyTo: (p, zoom) => {
