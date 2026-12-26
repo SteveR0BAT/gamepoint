@@ -1,6 +1,6 @@
-# Pinfold
+# Gamepoint
 
-Pinfold is a map-based personal organiser for meetings, appointments, tasks, events and notes. Place markers on the map, attach dates and reminders, create custom templates, and organise activities through the agenda and marker list.
+Gamepoint is a map-based personal organiser for meetings, appointments, tasks, events and notes. Place markers on the map, attach dates and reminders, create custom templates, and organise activities through the agenda and marker list.
 
 ## GitHub Pages deployment
 
