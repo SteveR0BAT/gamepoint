@@ -68,7 +68,7 @@ export default function InfoCard(p: Props) {
   );
 
   return (
-    <article className="overflow-hidden rounded-t-2xl bg-ink/97 text-white shadow-[0_14px_45px_rgb(8_12_22/0.45)] md:rounded-lg" aria-live="polite">
+    <article className="mobile-glass-card overflow-hidden rounded-t-2xl bg-ink/97 text-white shadow-[0_14px_45px_rgb(8_12_22/0.45)] md:rounded-lg" aria-live="polite">
       <div className="h-1" style={{ background: look.color }} />
       <header className="flex items-center gap-2 border-b border-white/10 py-1 pl-4 pr-1">
         <h3 className="truncate font-display text-lg font-semibold uppercase tracking-wide text-slate-200">{categoryName(m, t)}</h3>
@@ -96,7 +96,7 @@ export default function InfoCard(p: Props) {
           {open ? <ChevronDown size={16} /> : <ChevronUp size={16} />} Details
         </button>
 
-        <div className={`${open ? "block" : "hidden"} md:block`}>
+        <div className={`${open ? "block mobile-details-enter" : "hidden"} md:block`}>
           <dl className="mt-3 space-y-1.5 border-t border-white/10 pt-3 text-sm">
             {details.map((d, i) => (
               <div key={i} className="grid grid-cols-[88px_1fr] gap-2">
