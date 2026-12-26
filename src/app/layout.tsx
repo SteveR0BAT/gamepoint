@@ -8,9 +8,9 @@ import "@fontsource/barlow-condensed/700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Pinfold — your life, on the map",
+  title: "Gamepoint — your life, on the map",
   description: "A private map of your meetings, appointments, tasks, events and notes.",
-  appleWebApp: { capable: true, title: "Pinfold", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Gamepoint", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = { themeColor: "#121724", viewportFit: "cover", width: "device-width", initialScale: 1 };
