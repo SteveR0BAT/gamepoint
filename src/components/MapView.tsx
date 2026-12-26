@@ -13,7 +13,7 @@ import { findTemplate } from "@/lib/templates";
 import { phaseOf } from "@/lib/time";
 import type { Marker, Template } from "@/lib/types";
 import type { ThemeColors, ThemeId } from "@/lib/themes";
-import { Icon, MarkerGlyph } from "./icons";
+import { MarkerGlyph } from "./icons";
 import { mapStyle, type Theme } from "./mapStyle";
 
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
