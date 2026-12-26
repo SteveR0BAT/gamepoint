@@ -15,3 +15,9 @@ export function Icon({ name, size = 18, className }: { name: string; size?: numb
   const C = ICONS[name] ?? MapPin;
   return <C size={size} className={className} aria-hidden strokeWidth={2.3} />;
 }
+
+
+export function MarkerGlyph({name,label,noIcon,size=18,className}:{name:string;label:string;noIcon:boolean;size?:number;className?:string}) {
+  if (noIcon) return <span className={`inline-flex shrink-0 items-center justify-center font-display font-extrabold uppercase leading-none ${className ?? ""}`} style={{fontSize:Math.max(9,size*0.58)}} aria-hidden>{label || "?"}</span>;
+  return <Icon name={name} size={size} className={className}/>;
+}
