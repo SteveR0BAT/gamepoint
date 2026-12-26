@@ -2,9 +2,13 @@
 
 Pinfold is a map-based personal organiser for meetings, appointments, tasks, events and notes. Place markers on the map, attach dates and reminders, create custom templates, and organise activities through the agenda and marker list.
 
-## Public site
+## GitHub Pages deployment
 
-https://stever0bat.github.io/gamepoint/
+Target URL after the first deployment: https://stever0bat.github.io/gamepoint/
+
+**One-time repository setup is still required:** open [Settings → Pages](https://github.com/SteveR0BAT/gamepoint/settings/pages), set **Build and deployment → Source** to **GitHub Actions**, and save. Then open [Actions → Deploy GitHub Pages](https://github.com/SteveR0BAT/gamepoint/actions/workflows/pages.yml) and run the workflow. After that first deployment, pushes to `main` deploy automatically.
+
+The source and static-export build are committed. GitHub Pages has not yet been activated because the connected GitHub integration cannot create the repository's first Pages site.
 
 ## GitHub Pages edition
 
