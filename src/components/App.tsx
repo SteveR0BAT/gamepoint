@@ -20,6 +20,7 @@ import { Agenda, MarkerList, Templates } from "./Panels";
 import { useReminders } from "./reminders";
 import SearchBar, { type Place } from "./SearchBar";
 import Settings, { type Prefs } from "./Settings";
+import { DEFAULT_CUSTOM_THEME, getThemeColors } from "@/lib/themes";
 
 type Panel = "agenda" | "list" | "templates" | "settings";
 type Form = { id?: string; value: MarkerInput; autoPlace: boolean };
@@ -31,7 +32,7 @@ const PANELS: [Panel, string, typeof List][] = [
 ];
 const CACHE = "gamepoint.cache";
 const PREFS = "gamepoint.prefs";
-const DEFAULT_PREFS: Prefs = { theme: "day", h24: false, alerts: true, showDone: true };
+const DEFAULT_PREFS: Prefs = { theme: "day", palette: "default", customColors: DEFAULT_CUSTOM_THEME, gamepointPlus: false, h24: false, alerts: true, showDone: true };
 
 function migrateLegacyStorage() {
   for (const key of ["cache", "prefs", "template", "fired"]) {
@@ -137,7 +138,7 @@ export default function App() {
 
   useEffect(() => {
     migrateLegacyStorage();
-    try { setPrefsState({ ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS) ?? "{}") }); } catch {}
+    try { const saved = JSON.parse(localStorage.getItem(PREFS) ?? "{}"); setPrefsState({ ...DEFAULT_PREFS, ...saved, palette: saved.palette ?? "default", customColors: { ...DEFAULT_CUSTOM_THEME, ...(saved.customColors ?? {}) }, gamepointPlus: saved.gamepointPlus === true }); } catch {}
     boot();
     navigator.permissions?.query({ name: "geolocation" }).then((p) => { if (p.state === "granted") startWatching(false); }).catch(() => {});
     if (process.env.NODE_ENV === "production") navigator.serviceWorker?.register((process.env.NEXT_PUBLIC_BASE_PATH ?? "") + "/sw.js").catch(() => {});
@@ -381,7 +382,7 @@ export default function App() {
   const listProps = { markers: visible, templates, me, h24: prefs.h24, selectedId, onOpen: (m: Marker) => openById(m.id) };
   const panelTitle = PANELS.find((x) => x[0] === panel)?.[1];
   const busy = !!(form || moving);
-  const night = prefs.theme === "night";
+  const themeColors = getThemeColors(prefs.palette, prefs.customColors);
 
   const dockButton = (key: Panel | null, label: string, I: typeof List) => (
     <button key={label} onClick={() => setPanel(panel === key ? null : key)} aria-pressed={panel === key} aria-label={label} title={label}
@@ -391,8 +392,8 @@ export default function App() {
   );
 
   return (
-    <main className={`relative h-dvh w-full overflow-hidden ${night ? "bg-[#161b26]" : "bg-[#e9e6df]"} text-ink`}>
-      <MapView apiRef={map} theme={prefs.theme} markers={visible} templates={templates} selectedId={selectedId} draft={draft} me={me} cardRef={card}
+    <main className={`relative h-dvh w-full overflow-hidden ${prefs.theme === "night" ? "bg-[#161b26]" : "bg-[#e9e6df]"} text-ink`} style={{ "--color-signal": themeColors.accent } as React.CSSProperties}>
+      <MapView apiRef={map} theme={prefs.theme} palette={prefs.palette} customColors={prefs.customColors} markers={visible} templates={templates} selectedId={selectedId} draft={draft} me={me} cardRef={card}
         onSelect={(id) => (busy ? undefined : id ? openById(id) : setSelectedId(null))}
         onDraft={(p) => (moving ? moveDraft(p) : form ? moveDraft(p) : startCreate(p))}
         onDraftMove={moveDraft}
