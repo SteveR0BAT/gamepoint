@@ -70,7 +70,7 @@ export default function SearchBar({ markers, templates, near, onMarker, onPlace 
   );
 
   return (
-    <div className="float relative focus-within:ring-2 focus-within:ring-signal" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+    <div className="glass-search float relative focus-within:ring-2 focus-within:ring-signal" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
       onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } }}>
       <div className="flex items-center gap-2 px-3">
         <Search size={18} className="text-slate-400" />
@@ -80,7 +80,7 @@ export default function SearchBar({ markers, templates, near, onMarker, onPlace 
         {q && <button className="text-slate-400" aria-label="Clear" onClick={() => { setQ(""); input.current?.focus(); }}><X size={18} /></button>}
       </div>
       {open && (mine.length > 0 || saved.length > 0 || places.length > 0 || needle.length >= 3) && (
-        <div className="absolute inset-x-0 top-[calc(100%+6px)] z-10 max-h-[60dvh] overflow-y-auto rounded-xl bg-ink pb-1 shadow-2xl">
+        <div className="glass-search-results ui-panel-enter absolute inset-x-0 top-[calc(100%+6px)] z-10 max-h-[60dvh] overflow-y-auto rounded-xl bg-ink pb-1 shadow-2xl">
           {mine.length > 0 && <p className={head}>My markers</p>}
           {mine.map((m) => {
             const t = findTemplate(m.templateKey, templates);
