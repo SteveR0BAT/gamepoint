@@ -17,7 +17,7 @@ const head="mt-5 mb-1 text-xs font-bold uppercase tracking-widest text-slate-500
 function toBase64Url(bytes:Uint8Array){
   let binary="";
   for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
-  return btoa(binary).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+  return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 }
 function fromBase64Url(value:string){
   const base64=value.replace(/-/g,"+").replace(/_/g,"/"),padded=base64+"=".repeat((4-base64.length%4)%4),binary=atob(padded),bytes=new Uint8Array(binary.length);
@@ -34,7 +34,7 @@ async function makeTransferCode(data:unknown){
   return "PF1J:"+toBase64Url(new TextEncoder().encode(json));
 }
 async function readTransferCode(value:string){
-  const code=value.trim().replace(/\\s+/g,"");
+  const code=value.trim().replace(/\s+/g,"");
   if(code.startsWith("PF1G:")){
     if(typeof DecompressionStream==="undefined")throw new Error("This browser cannot read compressed transfer codes. Use the JSON import instead.");
     const bytes=fromBase64Url(code.slice(5));
