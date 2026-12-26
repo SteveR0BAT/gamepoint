@@ -1,7 +1,7 @@
 const APP_ROOT = new URL(self.registration.scope).pathname.replace(/\/?$/, "/");
 const HOME = APP_ROOT;
-const SHELL = "pinfold-shell-v2";
-const TILES = "pinfold-tiles-v1";
+const SHELL = "gamepoint-shell-v3";
+const TILES = "gamepoint-tiles-v2";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -17,7 +17,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(caches.keys().then((keys) => Promise.all(
-    keys.filter((key) => key.startsWith("pinfold-") && ![SHELL, TILES].includes(key)).map((key) => caches.delete(key)),
+    keys.filter((key) => (key.startsWith("pinfold-") || key.startsWith("gamepoint-")) && ![SHELL, TILES].includes(key)).map((key) => caches.delete(key)),
   )).then(() => self.clients.claim()));
 });
 
