@@ -6,8 +6,21 @@ export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); this.name = "ApiError"; }
 }
 type LocalData = { markers: Marker[]; templates: Template[] };
-const USER_KEY = "pinfold.local-user";
-const DATA_KEY = "pinfold.local-data";
+const USER_KEY = "gamepoint.local-user";
+const DATA_KEY = "gamepoint.local-data";
+
+function migrateLegacyStorage() {
+  for (const [oldKey, newKey] of [
+    ["pinfold.local-user", USER_KEY],
+    ["pinfold.local-data", DATA_KEY],
+  ]) {
+    const oldValue = localStorage.getItem(oldKey);
+    if (oldValue !== null) {
+      if (localStorage.getItem(newKey) === null) localStorage.setItem(newKey, oldValue);
+      localStorage.removeItem(oldKey);
+    }
+  }
+}
 const uid = () => globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2);
 const obj = (v: unknown): Record<string, unknown> => v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {};
 const readUser = (): User | null => { try { const raw = localStorage.getItem(USER_KEY); return raw ? JSON.parse(raw) as User : null; } catch { return null; } };
@@ -94,7 +107,7 @@ export async function api<T=unknown>(url:string,method="GET",body?:unknown):Prom
   if(path==="/api/auth"){
     if(verb==="GET")return {user:readUser()} as T;
     if(verb==="POST"){if(payload.action!=="guest")throw new ApiError("Online accounts are not available in this static edition.",501);const user:User={id:uid(),email:null,isGuest:true};localStorage.setItem(USER_KEY,JSON.stringify(user));writeData(payload.demo?seedDemo(String(payload.today??""),Number(payload.hour)||0):{markers:[],templates:[]});return {user} as T;}
-    if(verb==="DELETE"){localStorage.removeItem(USER_KEY);localStorage.removeItem(DATA_KEY);localStorage.removeItem("pinfold.cache");localStorage.removeItem("pinfold.fired");return {ok:true} as T;}
+    if(verb==="DELETE"){localStorage.removeItem(USER_KEY);localStorage.removeItem(DATA_KEY);localStorage.removeItem("gamepoint.cache");localStorage.removeItem("gamepoint.fired");localStorage.removeItem("pinfold.cache");localStorage.removeItem("pinfold.fired");return {ok:true} as T;}
   }
   if(path==="/api/data"&&verb==="GET")return readData() as T;
   if(path==="/api/geocode"&&verb==="GET")return await geocode(target) as T;
@@ -125,9 +138,9 @@ export async function api<T=unknown>(url:string,method="GET",body?:unknown):Prom
     const markers=data.markers.map(m=>{if(m.templateKey!==key)return m;const extra=template.fields.filter(f=>f!==titleField).map(f=>({label:f.label,value:valueText(m.data[f.key])})).filter(x=>x.value);return {...m,templateKey:"custom",data:{kind:template.name,title:titleField?valueText(m.data[titleField.key]):"",_icon:template.icon,_color:template.color,_extra:extra},updatedAt:new Date().toISOString()};});
     writeData({markers,templates:data.templates.filter(t=>t.key!==key)});return {ok:true} as T;
   }
-  if(path==="/api/account"&&verb==="GET"){const data=readData();return {app:"pinfold",version:1,exportedAt:new Date().toISOString(),...data} as T;}
+  if(path==="/api/account"&&verb==="GET"){const data=readData();return {app:"gamepoint",version:1,exportedAt:new Date().toISOString(),...data} as T;}
   if(path==="/api/account"&&verb==="POST"){
-    const source=obj(body);if(source.app!=="pinfold"||!Array.isArray(source.markers))throw new ApiError("Not a Pinfold backup file",400);
+    const source=obj(body);if(source.app!=="gamepoint"&&source.app!=="pinfold"||!Array.isArray(source.markers))throw new ApiError("Not a Gamepoint backup file",400);
     const data=readData(),keyMap=new Map<string,string>();
     const templates=(Array.isArray(source.templates)?source.templates:[]).slice(0,100).flatMap(raw=>{const oldKey=String(obj(raw).key??""),key=uid(),template=cleanTemplate(raw,key);if(!template)return [];keyMap.set(oldKey,key);return [template];});
     const now=new Date().toISOString(),markers=(source.markers as unknown[]).slice(0,2000).flatMap((raw):Marker[]=>{const input=cleanMarker(raw);return input?[{...input,templateKey:keyMap.get(input.templateKey)??input.templateKey,id:uid(),createdAt:now,updatedAt:now}]:[];});
