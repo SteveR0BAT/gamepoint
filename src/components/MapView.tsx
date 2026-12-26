@@ -131,7 +131,7 @@ export default function MapView(props: Props) {
     let touchCreatedAt = 0;
     m.on("touchend", (e) => {
       const touch = e.originalEvent.changedTouches[0];
-      if (!touch || cb.current.draft) return;
+      if (!touch || cb.current.draft || (e.originalEvent.target as HTMLElement).closest(".maplibregl-marker")) return;
       const rect = m.getContainer().getBoundingClientRect();
       const tap = { time: Date.now(), x: touch.clientX - rect.left, y: touch.clientY - rect.top };
       if (lastTouchTap && tap.time - lastTouchTap.time < 360 && Math.hypot(tap.x - lastTouchTap.x, tap.y - lastTouchTap.y) < 28) {
