@@ -45,22 +45,22 @@ async function makeTransferCode(data:unknown){
   if(typeof CompressionStream!=="undefined"){
     const stream=new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"));
     const compressed=new Uint8Array(await new Response(stream).arrayBuffer());
-    return "PF1G:"+toBase64Url(compressed);
+    return "GP1G:"+toBase64Url(compressed);
   }
-  return "PF1J:"+toBase64Url(new TextEncoder().encode(json));
+  return "GP1J:"+toBase64Url(new TextEncoder().encode(json));
 }
 async function readTransferCode(value:string){
   const code=value.trim().replace(/\s+/g,"");
   let json:string;
-  if(code.startsWith("PF1G:")){
+  if(code.startsWith("GP1G:") || code.startsWith("PF1G:")){
     if(typeof DecompressionStream==="undefined")throw new Error("This browser cannot read compressed transfer codes. Use the JSON import instead.");
     const bytes=fromBase64Url(code.slice(5));
     const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
     json=await new Response(stream).text();
-  }else if(code.startsWith("PF1J:")){
+  }else if(code.startsWith("GP1J:") || code.startsWith("PF1J:")){
     json=new TextDecoder().decode(fromBase64Url(code.slice(5)));
   }else{
-    throw new Error("That is not a Pinfold transfer code.");
+    throw new Error("That is not a Gamepoint transfer code.");
   }
   const compact=JSON.parse(json) as unknown;
   if(!Array.isArray(compact)||compact.length!==2||!Array.isArray(compact[0])||!Array.isArray(compact[1]))throw new Error("The transfer code contents are not valid.");
@@ -78,13 +78,13 @@ async function readTransferCode(value:string){
     const [templateKey,data,lat,lng,placeName,address,date,time,status,recurrence,reminders]=raw;
     return [{templateKey,data,lat,lng,placeName,address,date,time,status,recurrence,reminders}];
   });
-  return {app:"pinfold",version:1,templates,markers};
+  return {app:"gamepoint",version:1,templates,markers};
 }
 
 export default function Settings({user,prefs,setPrefs,onLogout,onChanged,onDeleted,notice}:Props){
   const file=useRef<HTMLInputElement>(null),[danger,setDanger]=useState(false),[transferCode,setTransferCode]=useState(""),[transferBusy,setTransferBusy]=useState(false);
   const [permission,setPermission]=useState(()=>typeof Notification==="undefined"?"unsupported":Notification.permission);
-  const exportData=async()=>{try{const data=await api("/api/account"),blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="pinfold-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(e){notice((e as Error).message);}};
+  const exportData=async()=>{try{const data=await api("/api/account"),blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="gamepoint-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(e){notice((e as Error).message);}};
   const importData=async(selected:File)=>{try{const result=await api<{imported:number}>("/api/account","POST",JSON.parse(await selected.text()));notice("Imported "+result.imported+" markers");onChanged();}catch(e){notice(e instanceof SyntaxError?"That file isn't valid JSON":(e as Error).message);}};
   const copyTransfer=async()=>{
     setTransferBusy(true);
@@ -111,20 +111,20 @@ export default function Settings({user,prefs,setPrefs,onLogout,onChanged,onDelet
     <p className={head}>Map</p><Toggle label="Night map" on={prefs.theme==="night"} set={v=>setPrefs({...prefs,theme:v?"night":"day"})}/><Toggle label="24-hour time" on={prefs.h24} set={h24=>setPrefs({...prefs,h24})}/><Toggle label="Show completed" on={prefs.showDone} set={showDone=>setPrefs({...prefs,showDone})}/>
     <p className={head}>Notifications</p><Toggle label="Reminders" on={prefs.alerts} set={alerts=>setPrefs({...prefs,alerts})}/>
     {permission==="default"&&<button className="btn w-full bg-white/10" onClick={()=>Notification.requestPermission().then(setPermission).catch(()=>{})}>Allow system notifications</button>}
-    <p className="mt-1 text-xs text-slate-400">{permission==="denied"?"System notifications are blocked in your browser. ":""}Reminders run while Pinfold is open. For alerts when it is closed, add a marker to your device calendar.</p>
+    <p className="mt-1 text-xs text-slate-400">{permission==="denied"?"System notifications are blocked in your browser. ":""}Reminders run while Gamepoint is open. For alerts when it is closed, add a marker to your device calendar.</p>
     <p className={head}>Your data</p><p className="mb-2 text-xs leading-relaxed text-slate-400">Export a JSON backup before clearing browser data or changing devices. Import restores a backup into this browser.</p>
     <div className="flex gap-2"><button className="btn flex-1 bg-white/10" onClick={exportData}><Download size={16}/> Export</button><button className="btn flex-1 bg-white/10" onClick={()=>file.current?.click()}><Upload size={16}/> Import</button><input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={e=>{const x=e.target.files?.[0];if(x)importData(x);e.target.value="";}}/></div>
     <div className="mt-3 border-t border-white/10 pt-3">
       <p className="text-xs font-bold uppercase tracking-widest text-slate-500">Quick transfer</p>
       <p className="mt-1 text-xs leading-relaxed text-slate-400">Create a compact code containing your markers and custom templates. Copy it anywhere, then paste it on the other device.</p>
-      <textarea value={transferCode} onChange={e=>setTransferCode(e.target.value)} rows={3} spellCheck={false} autoCapitalize="off" autoCorrect="off" aria-label="Pinfold transfer code" placeholder="Your transfer code appears here — or paste one here…" className="mt-2 min-h-20 w-full resize-y rounded-lg border border-white/10 bg-black/20 p-2 font-mono text-xs leading-relaxed text-slate-200 placeholder:text-slate-500"/>
+      <textarea value={transferCode} onChange={e=>setTransferCode(e.target.value)} rows={3} spellCheck={false} autoCapitalize="off" autoCorrect="off" aria-label="Gamepoint transfer code" placeholder="Your transfer code appears here — or paste one here…" className="mt-2 min-h-20 w-full resize-y rounded-lg border border-white/10 bg-black/20 p-2 font-mono text-xs leading-relaxed text-slate-200 placeholder:text-slate-500"/>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <button className="btn justify-center bg-signal text-ink" onClick={copyTransfer} disabled={transferBusy}><Copy size={15}/> Copy code</button>
         <button className="btn justify-center bg-white/10" onClick={importTransfer} disabled={transferBusy}><ClipboardPaste size={15}/> Import code</button>
       </div>
       <p className="mt-2 text-[11px] leading-relaxed text-slate-500">Transfer codes are compressed, not encrypted. Anyone who has one can read your saved places and notes.</p>
     </div>
-    {!danger?<button className="mt-3 flex items-center gap-2 text-sm font-semibold text-red-400" onClick={()=>setDanger(true)}><Trash2 size={15}/> Delete local data</button>:<div className="mt-3 space-y-2 rounded-lg border border-red-500/50 p-3"><p className="text-sm">This permanently erases this browser&apos;s Pinfold data. Export a backup first if you need to keep it.</p><div className="flex gap-2"><button type="button" className="btn flex-1 bg-white/10" onClick={()=>setDanger(false)}>Keep</button><button type="button" className="btn flex-1 bg-red-600" onClick={async()=>{try{await api("/api/account","DELETE");onDeleted();}catch(e){notice((e as Error).message);}}}>Erase data</button></div></div>}
+    {!danger?<button className="mt-3 flex items-center gap-2 text-sm font-semibold text-red-400" onClick={()=>setDanger(true)}><Trash2 size={15}/> Delete local data</button>:<div className="mt-3 space-y-2 rounded-lg border border-red-500/50 p-3"><p className="text-sm">This permanently erases this browser&apos;s Gamepoint data. Export a backup first if you need to keep it.</p><div className="flex gap-2"><button type="button" className="btn flex-1 bg-white/10" onClick={()=>setDanger(false)}>Keep</button><button type="button" className="btn flex-1 bg-red-600" onClick={async()=>{try{await api("/api/account","DELETE");onDeleted();}catch(e){notice((e as Error).message);}}}>Erase data</button></div></div>}
     <p className="mt-4 truncate text-xs text-slate-500" aria-hidden="true">{user.isGuest?"Local browser profile":user.email}</p>
   </div>;
 }
