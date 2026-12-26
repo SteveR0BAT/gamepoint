@@ -5,7 +5,7 @@ import {
   CalendarClock, Check, LayoutTemplate, List, LocateFixed, Map as MapIcon, Maximize, Minus, Plus, Settings as SettingsIcon,
   SlidersHorizontal, WifiOff, X,
 } from "lucide-react";
-import { markerLook } from "@/lib/describe";
+import { markerInitials, markerLook } from "@/lib/describe";
 import { distanceMeters, type LatLng } from "@/lib/geo";
 import { findTemplate } from "@/lib/templates";
 import { addDays, effectiveDate, formatDay, isoDate, occurrenceFrom, parseDate, phaseOf } from "@/lib/time";
@@ -361,11 +361,14 @@ export default function App() {
 
   const draft: Draft | null = useMemo(() => {
     if (form) {
-      const look = markerLook(form.value, findTemplate(form.value.templateKey, templates));
-      return { lat: form.value.lat, lng: form.value.lng, ...look };
+      const template = findTemplate(form.value.templateKey, templates);
+      const look = markerLook(form.value, template);
+      return { lat: form.value.lat, lng: form.value.lng, ...look, label: markerInitials(form.value, template) };
     }
     const m = moving && markers.find((x) => x.id === moving.id);
-    return m && moving ? { lat: moving.lat, lng: moving.lng, ...markerLook(m, findTemplate(m.templateKey, templates)) } : null;
+    if (!m || !moving) return null;
+    const template = findTemplate(m.templateKey, templates);
+    return { lat: moving.lat, lng: moving.lng, ...markerLook(m, template), label: markerInitials(m, template) };
   }, [form, moving, markers, templates]);
 
   const categories = useMemo(() => {
