@@ -205,6 +205,7 @@ button:not(:disabled):active { transform: scale(.965); }
     backdrop-filter: blur(22px) saturate(175%);
     box-shadow: 0 7px 24px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.17);
   }
+  .mobile-glass-chip[class*="!bg-signal"] { background: var(--color-signal) !important; color: #121724 !important; border-color: rgba(255,255,255,.42); }
   .mobile-category-chip {
     border: 1px solid rgba(255,255,255,.2);
     -webkit-backdrop-filter: blur(18px) saturate(170%);
@@ -222,7 +223,7 @@ button:not(:disabled):active { transform: scale(.965); }
 
   .mobile-glass-panel {
     border: 1px solid rgba(255,255,255,.2);
-    background: rgba(18,24,36,.76) !important;
+    background: linear-gradient(135deg, rgba(255,255,255,.09), rgba(255,255,255,.015) 52%, rgba(255,255,255,.055)), rgba(18,24,36,.76) !important;
     color: #f8fafc;
     -webkit-backdrop-filter: blur(30px) saturate(180%);
     backdrop-filter: blur(30px) saturate(180%);
@@ -236,7 +237,7 @@ button:not(:disabled):active { transform: scale(.965); }
 
   .mobile-glass-sheet {
     border: 1px solid rgba(255,255,255,.24);
-    background: rgba(17,23,34,.74);
+    background: linear-gradient(135deg, rgba(255,255,255,.11), rgba(255,255,255,.018) 52%, rgba(255,255,255,.06)), rgba(17,23,34,.74);
     -webkit-backdrop-filter: blur(30px) saturate(180%);
     backdrop-filter: blur(30px) saturate(180%);
     box-shadow: 0 18px 60px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.24);
@@ -269,7 +270,7 @@ button:not(:disabled):active { transform: scale(.965); }
   .mobile-glass-card {
     border: 1px solid rgba(255,255,255,.2);
     border-radius: 26px 26px 20px 20px !important;
-    background: rgba(17,23,35,.78) !important;
+    background: linear-gradient(140deg, rgba(255,255,255,.1), rgba(255,255,255,.015) 54%, rgba(255,255,255,.06)), rgba(17,23,35,.78) !important;
     -webkit-backdrop-filter: blur(30px) saturate(180%);
     backdrop-filter: blur(30px) saturate(180%);
     box-shadow: 0 18px 50px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.2);
